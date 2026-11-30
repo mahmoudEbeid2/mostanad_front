@@ -48,6 +48,7 @@ import ProtectedRoute from "./ui/ProtectedRoute";
 import AppLayout from "./ui/AppLayout";
 import RequirePermission from "./ui/RequirePermission";
 import CertificateRequest from "./pages/CertificateRequest";
+import NewCertificateRequest from "./pages/NewCertificateRequest";
 import CertificateRequests from "./pages/CertificateRequests";
 import AdminExperiment from "./pages/AdminExperiment";
 import { ProductConflicts } from "./pages/Placeholders";
@@ -108,7 +109,7 @@ function App() {
             <Route path="/invoices/:id" element={<RequirePermission permission="read_invoices"><InvoiceReview /></RequirePermission>} />
             <Route path="/certificate-ai" element={<Navigate to="/admin/certificate-ai" replace />} />
             <Route path="/certificates/requests" element={<RequirePermission permission="read_certificates"><CertificateRequests /></RequirePermission>} />
-            <Route path="/certificates/requests/new" element={<RequirePermission permission="create_certificates"><CertificateRequest /></RequirePermission>} />
+            <Route path="/certificates/requests/new" element={<RequirePermission permission="create_certificates"><NewCertificateRequest /></RequirePermission>} />
             <Route path="/certificates/requests/:id" element={<RequirePermission permission="read_certificates"><CertificateRequest /></RequirePermission>} />
             <Route path="/certificates" element={<RequirePermission permission="read_certificates"><CertificatesList /></RequirePermission>} />
             <Route path="/certificates/:id" element={<RequirePermission permission="read_certificates"><CertificateEditor /></RequirePermission>} />

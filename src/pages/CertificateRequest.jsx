@@ -1,21 +1,16 @@
 import DateInput from "../ui/DateInput";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import countryList from "react-select-country-list";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ClipboardList, Download, Files, Loader2, Palette, Play, Sparkles } from "lucide-react";
 import Button from "../ui/Button";
-import { createCertificateRequest, getCertificateRequest, resolveRequestLine, generateRequest, acceptAllEstimates, setRequestIssueDate, addPackVariant } from "../services/apiWorkflow";
+import { getCertificateRequest, resolveRequestLine, generateRequest, acceptAllEstimates, setRequestIssueDate, addPackVariant } from "../services/apiWorkflow";
 import { waitForTask, exportBatchZip, downloadBatchZip, downloadBatchPdf } from "../services/apiCertificatesV2";
-import { getCompanies } from "../services/apiCompanies";
-import { listTemplates } from "../services/apiCertificateTemplates";
-import { useAuth } from "../context/AuthContext";
-import { isCompanyUser } from "../utils/permissions";
 import DesignerPanel from "../components/certificates/DesignerPanel";
 import useFollowEntityCompany from "../hooks/useFollowEntityCompany";
 import useCompanyScope from "../hooks/useCompanyScope";
 import { needText } from "../utils/requestNeeds";
-import { LANG, isAr, localizeCountries, t } from "../i18n";
+import { LANG, isAr, t } from "../i18n";
 
 // The client's workflow (Dossira_Certificate_Workflow_EN): a request from pasted names / chosen
 // products (no invoice needed), then one row per product × pack (lot) and one cell per certificate:
@@ -29,131 +24,9 @@ export const STATUS = {
   approved: [t("certificateRequest.approved"), "bg-green-50 text-green-900 border-green-200"],
   exported: [t("certificateRequest.delivered"), "bg-emerald-100 text-emerald-900 border-emerald-300"],
 };
-const CODES = ["COA", "COC", "HC", "FSC"];
 // the still-missing list in the page's language (28 Nov prod test: Arabic inside English pages)
 const needsOf = (o) => (isAr ? o.needs : o.needsEn || o.needs) || [];
 const err = (e) => toast.error(e?.response?.data?.message || e.message);
-
-function NewRequest() {
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const { user } = useAuth();
-  const isSystem = !!user && !(isCompanyUser(user) || user?.isCompany);
-  const [companies, setCompanies] = useState([]);
-  const [companyId, setCompanyId] = useState(params.get("companyId") || "");
-  const [text, setText] = useState("");
-  const [codes, setCodes] = useState(CODES);
-  const [busy, setBusy] = useState(false);
-  // workflow document §1 (28 Nov prod test): the customer, destination, output language and templates
-  const [customer, setCustomer] = useState({ customerName: "", customerAddress: "", customerPhone: "" });
-  const [country, setCountry] = useState("");
-  const [language, setLanguage] = useState("en");
-  const [templates, setTemplates] = useState([]);
-  const [chosen, setChosen] = useState({}); // code → templateId ("" = the most specific one)
-  const countries = useMemo(() => localizeCountries(countryList().getData()), []);
-  useEffect(() => {
-    if (isSystem) getCompanies({ limit: 1000, sort: "name" }).then((r) => setCompanies(r?.data?.companies || [])).catch(() => {});
-  }, [isSystem]);
-  useEffect(() => {
-    if (isSystem && !companyId) {
-      setTemplates([]);
-      return;
-    }
-    listTemplates(isSystem ? { companyId } : {}, { limit: 100 })
-      .then((r) => setTemplates((r.templates || []).filter((x) => x.activeVersionId)))
-      .catch(() => setTemplates([]));
-  }, [isSystem, companyId]);
-  const create = async () => {
-    setBusy(true);
-    try {
-      const filled = Object.fromEntries(Object.entries(customer).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
-      const destination = countries.find((c) => c.value === country);
-      const body = {
-        text,
-        certificateCodes: codes,
-        ...(country ? { country } : {}),
-        ...(Object.keys(filled).length || destination ? { customer: { ...filled, ...(destination ? { customerCountry: destination.label } : {}) } } : {}),
-        language,
-        templateIds: codes.map((c) => chosen[c]).filter(Boolean),
-      };
-      const r = await createCertificateRequest(isSystem ? { companyId } : {}, body);
-      navigate(`/certificates/requests/${r.request.id}${isSystem ? `?companyId=${companyId}` : ""}`);
-    } catch (e) {
-      err(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
-        <ClipboardList className="h-6 w-6 text-teal-600" />{" "}{t("certificateRequest.newCertificateRequest")}</h1>
-      <p className="text-sm text-gray-600">{t("certificateRequest.noInvoicePasteTheProduct")}</p>
-      {isSystem && (
-        <select value={companyId} onChange={(e) => setCompanyId(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" aria-label={t("certificateRequest.company")}>
-          <option value="">{t("certificateRequest.pickTheCompany")}</option>
-          {companies.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      )}
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} dir="ltr" placeholder={"LIVATOMIC\nHEMOZEX 50 mL"} className="w-full rounded-lg border border-gray-300 p-3 font-mono text-sm" aria-label={t("certificateRequest.productNames")} />
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-gray-700">{t("certificateRequest.certificates")}</span>
-        {CODES.map((c) => (
-          <button key={c} type="button" aria-pressed={codes.includes(c)} onClick={() => setCodes(codes.includes(c) ? codes.filter((x) => x !== c) : [...codes, c])} className={`rounded-lg border px-3 py-1 ${codes.includes(c) ? "border-teal-600 bg-teal-50 text-teal-800" : "border-gray-300 text-gray-600"}`}>
-            {c}
-          </button>
-        ))}
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2" data-testid="request-customer">
-        <input value={customer.customerName} onChange={(e) => setCustomer({ ...customer, customerName: e.target.value })} placeholder={t("certificateRequest.customerName")} aria-label={t("certificateRequest.customerName")} className="rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-        <input value={customer.customerPhone} onChange={(e) => setCustomer({ ...customer, customerPhone: e.target.value })} placeholder={t("certificateRequest.customerPhone")} aria-label={t("certificateRequest.customerPhone")} className="rounded-lg border border-gray-300 px-3 py-2 text-sm" />
-        <input value={customer.customerAddress} onChange={(e) => setCustomer({ ...customer, customerAddress: e.target.value })} placeholder={t("certificateRequest.customerAddress")} aria-label={t("certificateRequest.customerAddress")} className="rounded-lg border border-gray-300 px-3 py-2 text-sm sm:col-span-2" />
-        <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t("certificateRequest.destinationCountry")} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
-          <option value="">{t("certificateRequest.destinationCountry")}</option>
-          {countries.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label} ({c.value})
-            </option>
-          ))}
-        </select>
-        <select value={language} onChange={(e) => setLanguage(e.target.value)} aria-label={t("certificateRequest.outputLanguage")} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
-          <option value="en">{t("certificateRequest.languageEn")}</option>
-          <option value="ar">{t("certificateRequest.languageAr")}</option>
-          <option value="en_ar">{t("certificateRequest.languageEnAr")}</option>
-        </select>
-      </div>
-      {codes.some((c) => templates.filter((x) => x.certificateType?.code === c).length > 1) && (
-        <div className="space-y-1 text-sm" data-testid="request-templates">
-          <p className="text-gray-700">{t("certificateRequest.templates")}</p>
-          {codes.map((c) => {
-            const own = templates.filter((x) => x.certificateType?.code === c);
-            if (own.length < 2) return null;
-            return (
-              <label key={c} className="flex items-center gap-2">
-                <span className="w-12 font-semibold">{c}</span>
-                <select value={chosen[c] || ""} onChange={(e) => setChosen({ ...chosen, [c]: e.target.value })} className="flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1">
-                  <option value="">{t("certificateRequest.templateAuto")}</option>
-                  {own.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                      {x.country ? ` · ${x.country}` : ""}
-                      {x.brand?.name ? ` · ${x.brand.name}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            );
-          })}
-        </div>
-      )}
-      <Button onClick={create} isLoading={busy} disabled={!text.trim() || !codes.length || (isSystem && !companyId)}>{t("certificateRequest.openTheRequest")}</Button>
-    </div>
-  );
-}
 
 function RequestMatrix({ id }) {
   const [params] = useSearchParams();
@@ -351,7 +224,8 @@ function RequestMatrix({ id }) {
   );
 }
 
+// /certificates/requests/new is NewCertificateRequest.jsx (30 Nov: one New request page)
 export default function CertificateRequest() {
   const { id } = useParams();
-  return id ? <RequestMatrix id={id} /> : <NewRequest />;
+  return <RequestMatrix id={id} />;
 }

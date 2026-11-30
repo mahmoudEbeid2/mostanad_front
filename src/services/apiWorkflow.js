@@ -39,3 +39,11 @@ export const reharvestCompany = (scope = {}, companyId) => unwrap(apiClient.post
 export const setRequestIssueDate = (scope = {}, id, issueDate) => unwrap(apiClient.patch(`/certificate-requests/${id}`, { issueDate }, { params: scope }), t("errors.failedToSaveTheDate")).then((d) => d.data);
 /** «أضف عبوة جديدة لنفس المنتج»: a pack variant of fromProductId (composition and basis copied), the line linked to it — Phase 4 */
 export const addPackVariant = (scope = {}, id, lineId, fromProductId) => unwrap(apiClient.post(`/certificate-requests/${id}/lines/${lineId}/new-pack`, { fromProductId }, { params: scope }), t("errors.failedToAddThePack")).then((d) => d.data);
+
+// New request page (30 Nov): the one product search, pasted names matched before the request opens,
+// «Remember '<q>' as a name for <product>», the company's saved request settings
+export const searchProducts = (scope = {}, { q = "", form = null, hasCertificate = null, limit = 20 } = {}, signal) =>
+  unwrap(apiClient.get("/products/search", { params: { ...scope, q, ...(form ? { form } : {}), ...(hasCertificate !== null ? { hasCertificate: String(hasCertificate) } : {}), limit }, signal }), t("errors.failedToLoad")).then((d) => d.data);
+export const previewRequestLines = (scope = {}, text) => unwrap(apiClient.post("/certificate-requests/preview", { text, ...(scope.companyId ? { companyId: scope.companyId } : {}) }, { params: scope }), t("errors.failedToLoad")).then((d) => d.data.lines);
+export const rememberProductName = (scope = {}, productId, name) => unwrap(apiClient.post(`/products/${productId}/aliases`, { name, ...(scope.companyId ? { companyId: scope.companyId } : {}) }, { params: scope }), t("errors.failedToSave")).then((d) => d.data);
+export const getCompanyCertificateSettings = (companyId, scope = {}) => unwrap(apiClient.get(`/companies/${companyId}/certificate-settings`, { params: scope }), t("errors.failedToLoad")).then((d) => d.data);

@@ -4,6 +4,7 @@ import { Copy, ExternalLink, Loader2, X } from "lucide-react";
 import Button from "../../ui/Button";
 import { getDesignerData, saveDesignEstimates, getCompositionReview, decideComposition, openEvidence } from "../../services/apiWorkflow";
 import ProductHarvestSection from "./ProductHarvestSection";
+import useConfirm from "../../hooks/useConfirm";
 import { t } from "../../i18n";
 
 // The designer's panel (client workflow §4): the product's data in the order it goes into
@@ -33,6 +34,7 @@ export default function DesignerPanel({ scope = {}, productId, requestId = null,
   const [est, setEst] = useState({ appearance: "", ph: "", assumptions: "" });
   const [reason, setReason] = useState({});
   const [busy, setBusy] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const load = () =>
     Promise.all([getDesignerData(scope, productId, requestId), getCompositionReview(scope, productId)])
       .then(([x, r]) => {
@@ -43,6 +45,14 @@ export default function DesignerPanel({ scope = {}, productId, requestId = null,
   useEffect(() => {
     load();
   }, [productId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Esc closes the panel (28 Nov prod test) — unless a confirmation on top of it is open: Esc closes that one
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape" && !document.querySelector('[data-testid="confirm-dialog"]')) onClose?.();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const saveEst = async () => {
     setBusy(true);
@@ -55,9 +65,13 @@ export default function DesignerPanel({ scope = {}, productId, requestId = null,
       setBusy(false);
     }
   };
-  const decide = async (i, chosen) => {
+  const decide = async (c, chosen) => {
+    const i = c.index;
+    // a probable unit error (60 µg vs 60 g): its suspicious side only after an explicit confirmation
+    const risky = c.unitError && c.suspect === chosen;
+    if (risky && !(await confirm({ title: t("designerPanel.unitErrorTitle"), message: t("designerPanel.unitErrorMessage", { value: c.values[chosen].amountRaw, other: c.values[1 - chosen].amountRaw }), confirmLabel: t("designerPanel.useItAnyway"), tone: "danger" }))) return;
     try {
-      setReview(await decideComposition(scope, productId, i, chosen, reason[i] || ""));
+      setReview(await decideComposition(scope, productId, i, chosen, reason[i] || "", risky));
       load();
     } catch (e) {
       toast.error(e?.response?.data?.message || e.message);
@@ -66,6 +80,7 @@ export default function DesignerPanel({ scope = {}, productId, requestId = null,
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label={t("designerPanel.designerData")}>
+      {confirmDialog}
       <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3">
           <h2 className="text-lg font-bold text-gray-900">{t("designerPanel.designerData")}{d ? ` — ${d.fields[0].value}` : ""}</h2>
@@ -113,16 +128,27 @@ export default function DesignerPanel({ scope = {}, productId, requestId = null,
 
             {review?.conflicts?.length > 0 && (
               <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs" data-testid="composition-conflicts">
-                <p className="font-semibold text-red-900">{t("designerPanel.differentSourcesOnTheSame")}</p>
+                <p className="font-semibold text-red-900">
+                  {t("designerPanel.differentSourcesOnTheSame")} {t("designerPanel.disagreementCount", { count: review.conflicts.length })}
+                </p>
                 {review.conflicts.map((c) => (
                   <div key={c.index} className="space-y-1 rounded-md bg-white p-2">
-                    <p className="font-semibold">{c.ingredient}</p>
+                    <p className="font-semibold">
+                      {c.ingredient}
+                      {c.unitError && (
+                        <span className="ms-2 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white" data-testid="unit-error">
+                          {t("designerPanel.probableUnitError")}
+                        </span>
+                      )}
+                    </p>
                     {c.comparison && <p className="text-red-800">{t("designerPanel.onTheSameBasis")}{" "}{c.comparison}</p>}
                     {c.values.map((v, k) => (
-                      <p key={k} dir="auto">
+                      <p key={k} dir="auto" className={c.unitError && c.suspect === k ? "font-semibold text-red-700" : ""}>
                         {k + 1}. {v.amountRaw} {v.basis ? `(${v.basis})` : ""} — {v.source?.file || v.source?.source || t("designerPanel.product")}
                         {!c.decision && (
-                          <button type="button" onClick={() => decide(c.index, k)} className="ms-2 text-blue-700 hover:underline">{t("designerPanel.useThisOne")}</button>
+                          <button type="button" onClick={() => decide(c, k)} className={`ms-2 hover:underline ${c.unitError && c.suspect === k ? "text-red-700" : "text-blue-700"}`}>
+                            {c.unitError && c.suspect === k ? t("designerPanel.useAnyway") : t("designerPanel.useThisOne")}
+                          </button>
                         )}
                       </p>
                     ))}

@@ -19,7 +19,7 @@ export const getCertificateChanges = (scope = {}, id) => unwrap(apiClient.get(`/
 export const getDesignerData = (scope = {}, productId, requestId = null) => unwrap(apiClient.get(`/products/${productId}/designer`, { params: { ...scope, ...(requestId ? { requestId } : {}) } }), t("errors.failedToLoadTheProduct")).then((d) => d.data);
 export const saveDesignEstimates = (scope = {}, productId, body) => unwrap(apiClient.put(`/products/${productId}/design-estimates`, body, { params: scope }), t("errors.failedToSave")).then((d) => d.data);
 export const getCompositionReview = (scope = {}, productId) => unwrap(apiClient.get(`/products/${productId}/composition-review`, { params: scope }), t("errors.failedToLoad")).then((d) => d.data);
-export const decideComposition = (scope = {}, productId, index, chosen, reason) => unwrap(apiClient.post(`/products/${productId}/composition-review/${index}/decide`, { chosen, reason }, { params: scope }), t("errors.failedToSaveTheDecision")).then((d) => d.data);
+export const decideComposition = (scope = {}, productId, index, chosen, reason, confirmUnitError = false) => unwrap(apiClient.post(`/products/${productId}/composition-review/${index}/decide`, { chosen, reason, ...(confirmUnitError ? { confirmUnitError: true } : {}) }, { params: scope }), t("errors.failedToSaveTheDecision")).then((d) => d.data);
 
 /** The source document behind a value, opened at its page (the API link from the panel) */
 export async function openEvidence(link) {

@@ -1023,7 +1023,15 @@
     "type": "النوع",
     "form": "الشكل",
     "compositionBasis": "أساس التركيب",
-    "appearanceColour": "المظهر / اللون"
+    "appearanceColour": "المظهر / اللون",
+    "disagreementCount_one": "(اختلاف واحد)",
+    "disagreementCount_two": "(اختلافين)",
+    "disagreementCount_other": "({count} اختلافات)",
+    "probableUnitError": "غالباً غلطة وحدة",
+    "unitErrorTitle": "غالباً غلطة في الوحدة",
+    "unitErrorMessage": "{value} مختلفة عن {other} بألف مرة أو أكتر بعد التحويل لنفس الأساس — غالباً µg اتقرت g. تستخدم {value} برضه؟",
+    "useItAnyway": "استخدمها برضه",
+    "useAnyway": "استخدمها برضه…"
   },
   "documentFrame": {
     "previousPage": "الصفحة اللي قبل",

@@ -1039,7 +1039,14 @@
     "type": "Type",
     "form": "Form",
     "compositionBasis": "Composition basis",
-    "appearanceColour": "Appearance / colour"
+    "appearanceColour": "Appearance / colour",
+    "disagreementCount_one": "(1 disagreement)",
+    "disagreementCount_other": "({count} disagreements)",
+    "probableUnitError": "Probable unit error",
+    "unitErrorTitle": "Probably a unit error",
+    "unitErrorMessage": "{value} differs from {other} by a factor of 1000 or more after converting to the same basis — usually µg read as g. Use {value} anyway?",
+    "useItAnyway": "Use it anyway",
+    "useAnyway": "Use anyway…"
   },
   "documentFrame": {
     "previousPage": "Previous page",

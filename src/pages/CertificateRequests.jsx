@@ -91,7 +91,7 @@ export default function CertificateRequests() {
             {f !== "all" && !loading && ` · ${fmtNum(data.items.filter((r) => (f === "review" ? needsReview(r) : r.status === "ready")).length)}`}
           </button>
         ))}
-        <Link to="/invoices" className="ms-auto text-xs font-medium text-blue-700 hover:underline">{STR.fromInvoice}</Link>
+        <Link to={`/certificates/requests/new?tab=invoice${scopeState?.companyId && !scopeState?.isCompany ? `&companyId=${scopeState.companyId}` : ""}`} className="ms-auto text-xs font-medium text-blue-700 hover:underline">{STR.fromInvoice}</Link>
       </div>
 
       {!scope ? (

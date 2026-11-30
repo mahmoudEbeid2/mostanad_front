@@ -19,10 +19,12 @@ export const NAV = [
     icon: Sparkles,
     match: ["/certificates", "/invoices"],
     links: [
-      { key: "requests", path: "/certificates/requests", permission: "read_certificates" },
+      { key: "newRequest", path: "/certificates/requests/new", permission: "create_certificates" },
+      { key: "requests", path: "/certificates/requests", permission: "read_certificates", end: true },
       { key: "certificates", path: "/certificates", permission: "read_certificates", end: true },
       { key: "templates", path: "/certificates/templates", permission: "read_certificate_templates" },
       { key: "numbering", path: "/certificates/numbering", permission: "read_certificate_types" },
+      { key: "invoices", path: "/invoices", permission: "read_invoices" },
     ],
   },
   {

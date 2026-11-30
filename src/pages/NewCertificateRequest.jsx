@@ -41,6 +41,10 @@ export default function NewCertificateRequest() {
   const [available, setAvailable] = useState({});
   const [sourceInvoiceId, setSourceInvoiceId] = useState(null);
   const [busy, setBusy] = useState(false);
+  const linked = params.get("companyId");
+  useEffect(() => {
+    if (linked && !scopeState.isCompany && linked !== scopeState.companyId) scopeState.setCompanyId(linked);
+  }, [linked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = (list) =>
     setLines((cur) => {

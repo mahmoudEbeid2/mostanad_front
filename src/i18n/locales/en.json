@@ -604,7 +604,7 @@
     },
     "flagged": "Only with issues",
     "empty": "No certificates yet. Upload an invoice to generate them.",
-    "goInvoices": "Go to invoices",
+    "goInvoices": "Make a new request",
     "noMatch": "No certificate matches these filters.",
     "pickCompany": "Pick a company to see its certificates.",
     "prev": "Previous",
@@ -3190,7 +3190,8 @@
       "failed": "See error"
     },
     "open": "Open",
-    "prev": "Previous"
+    "prev": "Previous",
+    "uploadOnNewRequest": "Upload an invoice on a new request"
   },
   "labelDetail": {
     "cannotFullyCheckYet": "Cannot fully check yet",
@@ -3835,7 +3836,9 @@
         "requests": "Requests",
         "certificates": "Certificates",
         "templates": "Templates",
-        "numbering": "Numbering & types"
+        "numbering": "Numbering & types",
+        "newRequest": "New request",
+        "invoices": "Invoices"
       },
       "labels_": {
         "myLabels": "My labels",

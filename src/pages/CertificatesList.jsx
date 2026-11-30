@@ -163,7 +163,7 @@ export default function CertificatesList() {
               <FileCheck className="w-10 h-10 mx-auto text-gray-300" />
               <p className="text-sm text-gray-600">{filtered ? STR.noMatch : STR.empty}</p>
               {!filtered && (
-                <Link to="/invoices" className="text-blue-600 hover:underline text-sm font-medium">
+                <Link to="/certificates/requests/new" className="text-blue-600 hover:underline text-sm font-medium">
                   {STR.goInvoices}
                 </Link>
               )}

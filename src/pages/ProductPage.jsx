@@ -3,7 +3,7 @@
 // several packs — never shown as a "copy").
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Pencil, Package } from "lucide-react";
+import { ArrowLeft, FileCheck2, Pencil, Package } from "lucide-react";
 import Spinner from "../ui/Spinner";
 import ProductHarvestSection from "../components/certificates/ProductHarvestSection";
 import { getProductById, getProducts } from "../services/apiProducts";
@@ -85,9 +85,14 @@ export default function ProductPage() {
           </h1>
           <p className="mt-1 text-sm text-gray-500" dir="auto">{[product.company?.name, product.brand?.name, product.category?.name].filter(Boolean).join(" · ") || "—"}</p>
         </div>
-        <Link to={`/products?edit=${product.id}`} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50">
-          <Pencil className="h-4 w-4" aria-hidden="true" /> {t("productPage.edit")}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to={`/certificates/requests/new?tab=pick&products=${product.id}${product.companyId ? `&companyId=${product.companyId}` : ""}`} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700" data-testid="product-make-certificates">
+            <FileCheck2 className="h-4 w-4" aria-hidden="true" /> {t("products.makeCertificates")}
+          </Link>
+          <Link to={`/products?edit=${product.id}`} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50">
+            <Pencil className="h-4 w-4" aria-hidden="true" /> {t("productPage.edit")}
+          </Link>
+        </div>
       </div>
 
       <div role="tablist" aria-label={t("productPage.sections")} className="flex flex-wrap gap-1 border-b border-gray-200">

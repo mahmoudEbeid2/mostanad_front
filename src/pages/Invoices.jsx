@@ -6,12 +6,11 @@ import Spinner from "../ui/Spinner";
 import CompanyPicker from "../components/certificates/CompanyPicker";
 import RoleBanner from "../components/certificates/RoleBanner";
 import StatusBadge from "../components/certificates/StatusBadge";
-import InvoiceUploadPanel from "../components/certificates/InvoiceUploadPanel";
 import useCompanyScope from "../hooks/useCompanyScope";
 import { useAuth } from "../context/AuthContext";
 import { hasPermission } from "../utils/permissions";
 import { listInvoices } from "../services/apiInvoices";
-import { strings } from "../i18n";
+import { strings, t } from "../i18n";
 
 // /invoices and /invoices/new (plan §13.1, §13.5; mockup B1): upload panel on
 // top, the company's recent invoices below.
@@ -30,7 +29,7 @@ const certificatesCell = (inv) => {
 
 export default function Invoices() {
   const scopeState = useCompanyScope();
-  const { scope, companyId } = scopeState;
+  const { scope } = scopeState;
   const { user } = useAuth();
   const canUpload = hasPermission(user, "create_invoices");
   const [params, setParams] = useSearchParams();
@@ -75,8 +74,8 @@ export default function Invoices() {
   }, [load]);
 
   const pages = Math.max(1, Math.ceil(data.total / PAGE_SIZE));
-  // mockup B1: the company is the upload form's first field; the header holds it only without that form
-  const inForm = Boolean(scope && canUpload);
+  // 30 Nov: no upload form here any more (New request → «Upload invoice»): the company picker is in the header
+
 
   return (
     <div className="space-y-6">
@@ -85,7 +84,7 @@ export default function Invoices() {
           <h1 className="text-2xl font-bold text-gray-900">{STR.title}</h1>
           <p className="text-sm text-gray-500 mt-1">{STR.subtitle}</p>
         </div>
-        {!inForm && <CompanyPicker scope={scopeState} />}
+        <CompanyPicker scope={scopeState} />
       </div>
 
       <RoleBanner scope={scopeState} systemNote={STR.systemNote} companyNote={STR.companyNote} />
@@ -94,13 +93,11 @@ export default function Invoices() {
         <p className="text-sm text-gray-500">{STR.pickCompany}</p>
       ) : (
         <>
+          {/* 30 Nov: one New request page — an invoice is uploaded on its «Upload invoice» tab */}
           {canUpload && (
-            <InvoiceUploadPanel
-              scope={scope}
-              companyId={companyId}
-              companyName={scopeState.companyName}
-              companyField={<CompanyPicker scope={scopeState} variant="field" hint={STR.anyCompany} yours={false} labelClassName="text-sm font-semibold text-gray-800" />}
-            />
+            <Link to="/certificates/requests/new?tab=invoice" className="inline-flex items-center rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700" data-testid="invoices-new-request">
+              {t("invoices.uploadOnNewRequest")}
+            </Link>
           )}
 
           <section className="bg-white border border-gray-200 rounded-xl overflow-hidden">

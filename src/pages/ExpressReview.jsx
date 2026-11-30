@@ -4,14 +4,16 @@ import toast from "react-hot-toast";
 import { CheckCheck, Loader2, Zap } from "lucide-react";
 import Button from "../ui/Button";
 import { getExpressToReview, markExpressReviewed } from "../services/apiIntake";
-import { getCertificate, finalizeCertificate } from "../services/apiCertificatesV2";
-import { openEvidence } from "../services/apiWorkflow";
+import { getCertificate } from "../services/apiCertificatesV2";
+import { openEvidence, reviewCertificate } from "../services/apiWorkflow";
+import useConfirm from "../hooks/useConfirm";
 import { fmtDateTime, t } from "../i18n";
 
 // "Express items to review": what urgent orders from the chat made — companies, brands,
 // products, templates, certificate drafts — that nobody has checked yet. Open each one;
 // "Checked" removes it from the list. Certificates: "Approve all" approves every draft of
-// the order that has no blank left (one with a blank is refused and says which).
+// the order that has no blank left (one with a blank is refused and says which). 28 Nov prod test: only
+// the drafts that passed their review and wait for approval — approving makes them final with their number.
 
 const KIND = { company: t("expressReview.company"), brand: t("expressReview.brand"), product: t("expressReview.product"), certificate_type: t("expressReview.certificateType"), certificate_template: t("expressReview.certificateTemplate"), certificate: t("expressReview.certificate"), evidence: t("expressReview.evidenceIssuedCertificate"), reference_label: t("expressReview.referenceLabel") };
 const ORDER = ["company", "brand", "certificate_type", "product", "reference_label", "certificate_template", "certificate", "evidence"];
@@ -19,6 +21,7 @@ const ORDER = ["company", "brand", "certificate_type", "product", "reference_lab
 export default function ExpressReview() {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [confirm, confirmDialog] = useConfirm();
   const load = useCallback(() => getExpressToReview().then(setData).catch((e) => toast.error(e?.response?.data?.message || e.message)), []);
   useEffect(() => {
     load();
@@ -37,6 +40,7 @@ export default function ExpressReview() {
   };
   const approveAll = async (order) => {
     const certs = order.items.filter((i) => i.entityType === "certificate");
+    if (!(await confirm({ title: t("expressReview.approveAllTitle"), message: t("expressReview.approveAllMessage"), confirmLabel: t("reviewBar.approveAndFinalize") }))) return;
     setBusy(`approve-${order.batchId}`);
     const approved = [];
     const refused = [];
@@ -44,8 +48,9 @@ export default function ExpressReview() {
       try {
         const cert = await getCertificate({}, c.entityId);
         if (cert.status === "final") approved.push(c.id);
+        else if (cert.reviewStatus !== "awaiting_authorization") refused.push(`${c.name}: ${t("expressReview.notReviewedYet")}`);
         else {
-          await finalizeCertificate({}, c.entityId, cert.currentVersion);
+          await reviewCertificate({}, c.entityId, { action: "authorize", expectedVersion: cert.currentVersion });
           approved.push(c.id);
         }
       } catch (e) {
@@ -62,6 +67,7 @@ export default function ExpressReview() {
   if (!data) return <Loader2 className="h-6 w-6 animate-spin text-gray-400" />;
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-12" data-testid="express-review">
+      {confirmDialog}
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
           <Zap className="h-6 w-6 text-violet-600" />{" "}{t("expressReview.expressRequestsNeedReview")}</h1>

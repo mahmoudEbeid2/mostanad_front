@@ -742,7 +742,8 @@
     "semiSep": "؛ ",
     "datePlaceholder": "يوم/شهر/سنة",
     "dateInvalid": "اكتب التاريخ كده: يوم/شهر/سنة",
-    "pickDate": "اختار تاريخ"
+    "pickDate": "اختار تاريخ",
+    "cancel": "إلغاء"
   },
   "actionCard": {
     "needsYourOk": "محتاج موافقتك",
@@ -1053,7 +1054,7 @@
     "tableFull": "{have} سطر والجدول في القالب {rows} سطر بس — مينفعش يكبر من غير ما يبوّظ الصفحة. قسّمهم على شهادتين",
     "tableFullShort": "الجدول مليان",
     "givenOnFinalize": "سيُعطى عند الاعتماد",
-    "noResult": "نتيجة ناقصة — الخانة هتطلع فاضية على الشهادة. ابعتها في سطر وتتملى (مبتمنعش الاعتماد)",
+    "noResult": "نتيجة ناقصة — الخانة فاضية. ابعتها في سطر وتتملى؛ لازم تتدّي قبل المراجعة والاعتماد",
     "optionalValueIsEmpty": "قيمة اختيارية فاضية",
     "fontCouldntBeCheckedLook": "الخط ماتراجعش — بص على المعاينة لو فيه حروف ناقصة",
     "theProductHasIngredientsAnd": "المنتج فيه {have} مكوّن والقالب فيه {rows} سطر — كبّر الجدول في القالب",
@@ -1344,7 +1345,14 @@
     "sentBackForChanges": "رجعت للتعديل",
     "inReview": "في المراجعة",
     "waitingForApproval": "بانتظار الاعتماد",
-    "reviewerNote": "ملاحظة المراجع على «{field}»: {comment}"
+    "reviewerNote": "ملاحظة المراجع على «{field}»: {comment}",
+    "approveAndFinalize": "اعتمد ونهّي",
+    "approveTitle": "تعتمدها وتبقى نهائية؟",
+    "approveConfirm": "هيتدّي لها رقم المستند {number} وتبقى الشهادة نهائية. أي تعديل بعد كده محتاج مراجعة (revision) جديدة.",
+    "approveConfirmGiven": "الشهادة هتبقى نهائية برقمها {number}. أي تعديل بعد كده محتاج مراجعة (revision) جديدة.",
+    "approveConfirmNoNumber": "الشهادة هتبقى نهائية. أي تعديل بعد كده محتاج مراجعة (revision) جديدة.",
+    "sameReviewer": "إنت اللي راجعتها — مستخدم تاني لازم يعتمدها",
+    "missingBeforeApproval": "ناقص قبل الاعتماد:"
   },
   "sourcePicker": {
     "whereDoesTheValueCome": "القيمة جاية منين؟",
@@ -2935,7 +2943,10 @@
     "certificate": "شهادة",
     "evidenceIssuedCertificate": "إثبات (شهادة صادرة)",
     "referenceLabel": "ليبل مرجعي",
-    "orderLine_other": "طلب {date} · {count} عنصر"
+    "orderLine_other": "طلب {date} · {count} عنصر",
+    "approveAllTitle": "تعتمد الشهادات اللي اتراجعت؟",
+    "approveAllMessage": "كل شهادة مستنية الاعتماد هتبقى نهائية وتاخد رقمها. المسودات اللي لسه متراجعتش هتتساب.",
+    "notReviewedYet": "لسه متراجعتش — ابعتها للمراجعة الأول"
   },
   "intake": {
     "filesHaveAnUnsupportedType": "{bad} ملف نوعه مش مدعوم (PDF، AI، صور، Excel/CSV، HTML، ZIP)",
@@ -4357,5 +4368,22 @@
   },
   "uploadLimit": {
     "tooBig": "الملف ده {mb} ميجا — الحد {limit} ميجا."
+  },
+  "numberLog": {
+    "title": "الأرقام اللي اتدّت",
+    "separateReviewer": "اللي يعتمد لازم يكون مستخدم غير اللي راجع",
+    "separateReviewerDefault": "(الافتراضي: شغّال لو الشركة فيها أكتر من مستخدم)",
+    "none": "لسه مفيش رقم اتدّى.",
+    "number": "الرقم",
+    "type": "النوع",
+    "given": "اتدّى",
+    "state": "الحالة",
+    "inUse": "مستخدم",
+    "voidedOn": "اتلغى {date} — {reason}",
+    "void": "إلغاء الرقم",
+    "why": "ليه الرقم ده بيتلغي؟",
+    "voidTitle": "تلغي {number}؟",
+    "voidMessage": "الرقم هيفضل في السجل ومش هيتدّي تاني أبداً. الشهادة النهائية اللي عليه هتبقى ملغية.",
+    "voided": "اتلغى {number}"
   }
 }

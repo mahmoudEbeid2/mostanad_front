@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { AlertTriangle, CheckCircle2, CornerUpLeft, GitBranch, Send, ShieldCheck } from "lucide-react";
 import Button from "../../ui/Button";
+import useConfirm from "../../hooks/useConfirm";
 import { reviewCertificate, getReviewChecks, reviseCertificate, getCertificateChanges } from "../../services/apiWorkflow";
 import { t } from "../../i18n";
 
@@ -10,6 +11,8 @@ import { t } from "../../i18n";
 // معتمدة. The reviewer sees what is missing and any result outside its specification (the value
 // stays as recorded), passes it on or returns it with a comment on ONE field. An approved
 // certificate is changed only through a new revision, which shows what changed.
+// 28 Nov prod test: approving IS finalizing — «Approve & finalize» says first which document number it
+// issues; there is no separate Finalize button, and no way around the review (the backend refuses it too).
 
 const STEP = { null: t("reviewBar.draft"), returned: t("reviewBar.sentBackForChanges"), in_review: t("reviewBar.inReview"), awaiting_authorization: t("reviewBar.waitingForApproval") };
 
@@ -20,8 +23,10 @@ export default function ReviewBar({ scope, cert, fields = [], onChanged }) {
   const [ret, setRet] = useState(null); // { field, comment }
   const [busy, setBusy] = useState(null);
   const [specWhy, setSpecWhy] = useState("");
+  const [confirm, confirmDialog] = useConfirm();
+  const loadChecks = () => (cert.status === "draft" ? getReviewChecks(scope, cert.id).then(setChecks).catch(() => {}) : null);
   useEffect(() => {
-    if (cert.status === "draft") getReviewChecks(scope, cert.id).then(setChecks).catch(() => {});
+    loadChecks();
     if (cert.revisionOfId) getCertificateChanges(scope, cert.id).then(setChanges).catch(() => {});
   }, [cert.id, cert.currentVersion, cert.reviewStatus, cert.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -33,9 +38,20 @@ export default function ReviewBar({ scope, cert, fields = [], onChanged }) {
       await onChanged?.();
     } catch (e) {
       toast.error(e?.response?.data?.message || e.message);
+      loadChecks(); // NUMBER_CHANGED: the confirmation shows the new number next time
     } finally {
       setBusy(null);
     }
+  };
+  const approval = checks?.approval || null;
+  const approve = async () => {
+    const n = approval?.number;
+    const ok = await confirm({
+      title: t("reviewBar.approveTitle"),
+      message: n?.number ? t(n.given ? "reviewBar.approveConfirmGiven" : "reviewBar.approveConfirm", { number: n.number }) : t("reviewBar.approveConfirmNoNumber"),
+      confirmLabel: t("reviewBar.approveAndFinalize"),
+    });
+    if (ok) await act("authorize", n?.number ? { expectedNumber: n.number } : {});
   };
   const revise = async () => {
     setBusy("revise");
@@ -52,6 +68,7 @@ export default function ReviewBar({ scope, cert, fields = [], onChanged }) {
   const open = (cert.reviewComments || []).filter((c) => c.field && !c.resolvedAt);
   return (
     <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3 text-sm" data-testid="review-bar" data-review={cert.reviewStatus || cert.status}>
+      {confirmDialog}
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold text-gray-800">
           {cert.status === "final" ? (cert.exportedAt ? t("reviewBar.approvedDelivered") : t("reviewBar.approved")) : STEP[cert.reviewStatus] || t("reviewBar.draft")}
@@ -66,9 +83,17 @@ export default function ReviewBar({ scope, cert, fields = [], onChanged }) {
             <CheckCircle2 className="h-3.5 w-3.5" />{" "}{t("reviewBar.reviewOkToApproval")}</Button>
         )}
         {cert.reviewStatus === "awaiting_authorization" && (
-          <Button className="!px-3 !py-1 text-xs !bg-emerald-700" onClick={() => act("authorize")} isLoading={busy === "authorize"} disabled={!!busy} data-testid="review-authorize">
-            <ShieldCheck className="h-3.5 w-3.5" />{" "}{t("reviewBar.approve")}</Button>
+          <Button
+            className="!px-3 !py-1 text-xs !bg-emerald-700"
+            onClick={approve}
+            isLoading={busy === "authorize"}
+            disabled={!!busy || (checks?.missing?.length || 0) > 0 || !!approval?.sameReviewer}
+            title={approval?.sameReviewer ? t("reviewBar.sameReviewer") : undefined}
+            data-testid="review-authorize"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />{" "}{t("reviewBar.approveAndFinalize")}</Button>
         )}
+        {cert.reviewStatus === "awaiting_authorization" && approval?.sameReviewer && <span className="text-xs text-amber-800" data-testid="same-reviewer">{t("reviewBar.sameReviewer")}</span>}
         {["in_review", "awaiting_authorization"].includes(cert.reviewStatus) && (
           <Button variant="secondary" className="!px-3 !py-1 text-xs" onClick={() => setRet({ field: fields[0]?.key || "", comment: "" })} disabled={!!busy} data-testid="review-return">
             <CornerUpLeft className="h-3.5 w-3.5" />{" "}{t("reviewBar.sendBackForChanges")}</Button>
@@ -78,7 +103,7 @@ export default function ReviewBar({ scope, cert, fields = [], onChanged }) {
             <GitBranch className="h-3.5 w-3.5" />{" "}{t("reviewBar.newRevisionAChangeAfter")}</Button>
         )}
       </div>
-      {checks?.missing?.length > 0 && <p className="text-xs text-red-700">{t("reviewBar.missingBeforeReview")}{" "}{checks.missing.map((m) => m.label).join(t("common.listSep"))}</p>}
+      {checks?.missing?.length > 0 && <p className="text-xs text-red-700">{t(cert.reviewStatus === "awaiting_authorization" ? "reviewBar.missingBeforeApproval" : "reviewBar.missingBeforeReview")}{" "}{checks.missing.map((m) => m.label).join(t("common.listSep"))}</p>}
       {checks?.outOfSpec?.length > 0 && (
         <div className="space-y-0.5 text-xs text-red-800" data-testid="out-of-spec">
           {checks.outOfSpec.map((o) => (

@@ -753,7 +753,8 @@
     "semiSep": "; ",
     "datePlaceholder": "DD/MM/YYYY",
     "dateInvalid": "Write the date as DD/MM/YYYY",
-    "pickDate": "Pick a date"
+    "pickDate": "Pick a date",
+    "cancel": "Cancel"
   },
   "actionCard": {
     "needsYourOk": "Needs your OK",
@@ -1069,7 +1070,7 @@
     "tableFull": "{have} rows and the template’s table has {rows} — it can’t grow without breaking the page. Split them over two certificates",
     "tableFullShort": "The table is full",
     "givenOnFinalize": "Given on finalize",
-    "noResult": "Result missing — printed as an empty cell. Send it in one line to fill it (doesn’t block finalize)",
+    "noResult": "Result missing — the cell is empty. Send it in one line to fill it; it must be given before review and approval",
     "optionalValueIsEmpty": "Optional value is empty",
     "fontCouldntBeCheckedLook": "Font couldn't be checked — look at the preview for missing characters",
     "theProductHasIngredientsAnd": "The product has {have} ingredients and the template {rows} rows — enlarge the table",
@@ -1375,7 +1376,14 @@
     "sentBackForChanges": "Sent back for changes",
     "inReview": "In review",
     "waitingForApproval": "Waiting for approval",
-    "reviewerNote": "Reviewer's note on «{field}»: {comment}"
+    "reviewerNote": "Reviewer's note on «{field}»: {comment}",
+    "approveAndFinalize": "Approve & finalize",
+    "approveTitle": "Approve and make it final?",
+    "approveConfirm": "This issues document number {number} and makes the certificate final. A change after this needs a new revision.",
+    "approveConfirmGiven": "This makes the certificate final with its document number {number}. A change after this needs a new revision.",
+    "approveConfirmNoNumber": "This makes the certificate final. A change after this needs a new revision.",
+    "sameReviewer": "You passed this review — another user approves it",
+    "missingBeforeApproval": "Missing before approval:"
   },
   "sourcePicker": {
     "whereDoesTheValueCome": "Where does the value come from?",
@@ -2997,7 +3005,10 @@
     "evidenceIssuedCertificate": "Evidence (issued certificate)",
     "referenceLabel": "Reference label",
     "orderLine_one": "Request {date} · {count} item",
-    "orderLine_other": "Request {date} · {count} items"
+    "orderLine_other": "Request {date} · {count} items",
+    "approveAllTitle": "Approve the certificates that passed review?",
+    "approveAllMessage": "Each certificate waiting for approval becomes final and gets its document number. Drafts not reviewed yet are skipped.",
+    "notReviewedYet": "not reviewed yet — send it for review first"
   },
   "intake": {
     "filesHaveAnUnsupportedType": "{bad} files have an unsupported type (PDF, AI, images, Excel/CSV, HTML, ZIP)",
@@ -4440,5 +4451,22 @@
   },
   "uploadLimit": {
     "tooBig": "This file is {mb} MB — the limit is {limit} MB."
+  },
+  "numberLog": {
+    "title": "Numbers given",
+    "separateReviewer": "The approver must be a different user from the reviewer",
+    "separateReviewerDefault": "(default: on when the company has more than one user)",
+    "none": "No number given yet.",
+    "number": "Number",
+    "type": "Type",
+    "given": "Given",
+    "state": "State",
+    "inUse": "In use",
+    "voidedOn": "Voided {date} — {reason}",
+    "void": "Void",
+    "why": "Why is this number voided?",
+    "voidTitle": "Void {number}?",
+    "voidMessage": "The number stays in this log and is never given again. A final certificate carrying it becomes void.",
+    "voided": "{number} voided"
   }
 }

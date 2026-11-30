@@ -12,7 +12,6 @@ import DocumentFrame from "../components/certificates/DocumentFrame";
 import CertificateValuesForm from "../components/certificates/CertificateValuesForm";
 import VersionsDrawer from "../components/certificates/VersionsDrawer";
 import useCompanyScope from "../hooks/useCompanyScope";
-import useConfirm from "../hooks/useConfirm";
 import { useAuth } from "../context/AuthContext";
 import { hasPermission } from "../utils/permissions";
 import { sourceOptions } from "../utils/certificateFieldSources";
@@ -22,7 +21,6 @@ import {
   duplicateCertificate,
   editCertificateValues,
   exportCertificatePdf,
-  finalizeCertificate,
   getCertificate,
   getCertificateHtml,
   listCertificateVersions,
@@ -45,7 +43,8 @@ const STR = {
 };
 
 // 28 Nov (owner), COA: a result / batch size nobody gave stays an EMPTY cell on the certificate (the design
-// untouched) — said in one line, outlined on the preview; never blocks finalize
+// untouched) — said in one line, outlined on the preview. 28 Nov prod test: an empty required result is a
+// missing item — it blocks review and approval until it is given
 const NO_RESULT = "no_result";
 function emptyResultsLine(values, fields) {
   const label = new Map((fields || []).map((f) => [f.key, f.label]));
@@ -57,7 +56,6 @@ function emptyResultsLine(values, fields) {
 
 export default function CertificateEditor() {
   const { id } = useParams();
-  const [confirm, confirmDialog] = useConfirm();
   const navigate = useNavigate();
   const scopeState = useCompanyScope();
   const { scope } = scopeState;
@@ -214,14 +212,6 @@ export default function CertificateEditor() {
       await downloadCertificatePdf(scope, id);
       await load();
     });
-  const finalize = async () => {
-    if (!(await confirm(STR.confirmFinalize))) return;
-    await act("finalize", async () => {
-      await finalizeCertificate(scope, id, cert.currentVersion);
-      toast.success(STR.finalized);
-      await load();
-    });
-  };
   const duplicate = () =>
     act("duplicate", async () => {
       const { certificateId } = await duplicateCertificate(scope, id);
@@ -247,7 +237,7 @@ export default function CertificateEditor() {
   const final = cert.status === "final";
   const dirty = Object.keys(drafts).length > 0;
   const blocking = Object.entries(cert.flags || {})
-    .filter(([, f]) => f.some((x) => ["missing", "overflow", "missing_span", "sample_value", "unconfirmed"].includes(x) || x.startsWith("glyph:")))
+    .filter(([, f]) => f.some((x) => ["missing", "overflow", "missing_span", "sample_value", "unconfirmed", NO_RESULT].includes(x) || x.startsWith("glyph:")))
     .map(([k]) => fields.find((f) => f.key === k)?.label || cert.groups?.find((g) => g.key === k)?.label || k);
   const title = `${cert.certificateType?.code || ""} · ${cert.scope === "per_invoice" ? STR.whole : [cert.product?.name, cert.product?.packaging].filter(Boolean).join(" · ") || "—"}`;
   const saveText =
@@ -255,7 +245,6 @@ export default function CertificateEditor() {
 
   return (
     <div className="space-y-5">
-      {confirmDialog}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-gray-500">
@@ -290,11 +279,9 @@ export default function CertificateEditor() {
               {STR.duplicate}
             </Button>
           )}
+          {/* 28 Nov prod test: no Finalize here — a certificate is made final by «Approve & finalize» in the review bar */}
           {cert.status === "draft" && canEdit && (
             <div className="flex flex-col items-end">
-              <Button isLoading={busy === "finalize"} disabled={blocking.length > 0 || dirty || viewing !== null} onClick={finalize} title={blocking.length ? blocking.join(", ") : undefined}>
-                {STR.finalize}
-              </Button>
               {blocking.length > 0 ? (
                 <span className="text-xs text-red-600 mt-1 max-w-xs text-end" dir="auto" title={blocking.join(", ")} data-testid="issues-left">
                   {STR.issuesLeft(blocking.length)}: {blocking.slice(0, 6).join(t("common.listSep"))}{blocking.length > 6 ? "…" : ""}
@@ -374,7 +361,7 @@ export default function CertificateEditor() {
                 docRef.current = doc;
                 if (viewing === null) Object.entries(draftsRef.current).forEach(([k, v]) => paint(k, v));
                 // what still blocks finalize, outlined on the certificate itself (an empty field gets a visible box)
-                // a COA's empty result (never blocking): a dashed amber box on the preview only — the stored certificate is untouched
+                // a COA's empty result (a missing item since 28 Nov): a dashed amber box on the preview only — the stored certificate is untouched
                 for (const [k, v] of Object.entries(cert.values || {})) {
                   if (!(v?.flags || []).includes(NO_RESULT)) continue;
                   doc.querySelectorAll(`[data-field="${CSS.escape(k)}"]`).forEach((el) => {

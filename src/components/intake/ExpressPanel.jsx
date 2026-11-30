@@ -140,10 +140,17 @@ function EstimatesLine({ ex, scope, onChanged }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-white px-2 py-1.5 text-xs text-violet-900" data-testid="express-estimates">
       <Sparkles className="h-3.5 w-3.5" />
-      <span>{n}{" "}{t("expressPanel.aDescriptiveValueWithNo")}</span>
+      <span>{t("expressPanel.estimatedValues", { count: n })}</span>
       <button type="button" onClick={accept} disabled={busy} className="rounded-md bg-violet-700 px-2 py-1 font-semibold text-white hover:bg-violet-800 disabled:opacity-50">{t("expressPanel.acceptAllEstimates")}</button>
     </div>
   );
+}
+
+/** Where a card value came from (28 Nov prod test, item 6) → words in the UI language */
+function fromText(from) {
+  if (!from) return "—";
+  if (from.kind === "file") return from.page ? t("expressPanel.fromFilePage", { file: from.file, page: from.page }) : from.file;
+  return t(`expressPanel.from_${from.kind}`);
 }
 
 export default function ExpressPanel({ ex, scope = {}, batchId = null, onChanged = null }) {
@@ -161,17 +168,17 @@ export default function ExpressPanel({ ex, scope = {}, batchId = null, onChanged
         <p className="flex items-center gap-1.5 text-xs text-gray-700">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />{" "}{t("expressPanel.waitingForTheFilesTo")}</p>
       )}
-      {done && isAr && ex.replyAr && (
+      {done && (isAr ? ex.replyAr : ex.replyEn) && (
         <p className="font-semibold text-gray-900" data-testid="express-reply">
-          {ex.replyAr}
+          {isAr ? ex.replyAr : ex.replyEn}
         </p>
       )}
       {done && ex.request && (
         <div className="flex flex-wrap items-center gap-2">
           <Link to={ex.request.link} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50" data-testid="express-request">
-            <ClipboardList className="h-4 w-4" /> {ex.request.sameFiles ? t("expressPanel.theSameFilesWereSent") : ex.request.added ? t("expressPanel.addedToTheCertificateRequest") : t("expressPanel.openTheCertificateRequest")}
+            <ClipboardList className="h-4 w-4" /> {ex.request.sameFiles ? t("expressPanel.theSameFilesWereSent") : ex.request.sameProducts ? t("expressPanel.theSameProductsWereAsked") : ex.request.added ? t("expressPanel.addedToTheCertificateRequest") : t("expressPanel.openTheCertificateRequest")}
           </Link>
-          {ex.request.sameFiles && <NewRequestButton batchId={batchId} onChanged={onChanged} />}
+          {(ex.request.sameFiles || ex.request.sameProducts || ex.request.canMakeNew) && <NewRequestButton batchId={batchId} onChanged={onChanged} />}
         </div>
       )}
       {done && ex.summary && (
@@ -227,8 +234,24 @@ export default function ExpressPanel({ ex, scope = {}, batchId = null, onChanged
                   <span className="text-red-700">{c.error || t("expressPanel.failed")}</span>
                 ) : (
                   <>
-                    {c.blanks?.length > 0 && <span className="text-amber-800">{t("expressPanel.missing")}{" "}{c.blanks.map(fieldAr).join(t("common.listSep"))}</span>}
-                    {c.emptyResultsAr && (
+                    {(c.stillEmpty || c.blanks)?.length > 0 && (
+                      <span className="text-red-800" data-testid="express-still-empty">
+                        {t("expressPanel.stillEmpty", { count: (c.stillEmpty || c.blanks).length })} {(c.stillEmpty || c.blanks).map(fieldAr).join(t("common.listSep"))}
+                      </span>
+                    )}
+                    {c.filled?.length > 0 && (
+                      <details className="basis-full text-gray-600" data-testid="express-filled">
+                        <summary className="cursor-pointer">{t("expressPanel.filledFrom", { count: c.filled.reduce((n, g) => n + g.fields.length, 0) })}</summary>
+                        <ul className="ms-4 list-disc">
+                          {c.filled.map((g, i) => (
+                            <li key={i}>
+                              <b>{fromText(g.from)}:</b> {g.fields.map(fieldAr).join(t("common.listSep"))}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                    {!c.stillEmpty && c.emptyResultsAr && (
                       <span className="basis-full text-amber-800" data-testid="express-empty-results">
                         {isAr ? c.emptyResultsAr : t("expressPanel.emptyResults")}
                       </span>

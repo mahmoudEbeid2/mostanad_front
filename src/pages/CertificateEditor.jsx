@@ -8,6 +8,7 @@ import Spinner from "../ui/Spinner";
 import CompanyPicker from "../components/certificates/CompanyPicker";
 import RoleBanner from "../components/certificates/RoleBanner";
 import StatusBadge from "../components/certificates/StatusBadge";
+import { certificateStatus } from "../utils/certificateStatus";
 import DocumentFrame from "../components/certificates/DocumentFrame";
 import CertificateValuesForm from "../components/certificates/CertificateValuesForm";
 import VersionsDrawer from "../components/certificates/VersionsDrawer";
@@ -258,7 +259,7 @@ export default function CertificateEditor() {
             {cert.batchNo ? ` / ${STR.batch} ${cert.batchNo}` : ""}
           </p>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3 mt-1" data-testid="editor-title">
-            {title} <StatusBadge status={cert.status} />
+            {title} <StatusBadge status={certificateStatus(cert)} />
             {cert.currentVersion > 0 && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">v{cert.currentVersion}</span>}
           </h1>
         </div>

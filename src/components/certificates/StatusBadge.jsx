@@ -21,8 +21,12 @@ const STYLES = {
   queued: "bg-gray-100 text-gray-700",
   running: "bg-blue-50 text-blue-700",
   done: "bg-emerald-50 text-emerald-700",
-  // certificate
+  // certificate (and its review step — one status everywhere: the badge says what the review bar says)
   final: "bg-emerald-600 text-white",
+  approved: "bg-emerald-600 text-white",
+  in_review: "bg-blue-50 text-blue-800",
+  awaiting_authorization: "bg-violet-50 text-violet-800",
+  returned: "bg-orange-50 text-orange-800",
   // task
   pending: "bg-gray-100 text-gray-700",
   processing: "bg-blue-50 text-blue-700",
@@ -35,7 +39,16 @@ const STYLES = {
   extraction_failed: "bg-red-50 text-red-700",
 };
 
-const LABELS = { partially_failed: t("statusBadge.partiallyFailed"), extraction_failed: t("statusBadge.extractionFailed"), pages_ready: t("statusBadge.choosePages") };
+const LABELS = {
+  partially_failed: t("statusBadge.partiallyFailed"),
+  extraction_failed: t("statusBadge.extractionFailed"),
+  pages_ready: t("statusBadge.choosePages"),
+  draft: t("reviewBar.draft"),
+  approved: t("reviewBar.approved"),
+  in_review: t("reviewBar.inReview"),
+  awaiting_authorization: t("reviewBar.waitingForApproval"),
+  returned: t("reviewBar.sentBackForChanges"),
+};
 
 export default function StatusBadge({ status, className = "" }) {
   if (!status) return null;

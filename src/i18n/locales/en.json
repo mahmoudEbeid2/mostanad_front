@@ -76,7 +76,8 @@
       "batch": "Batch",
       "lab": "Lab results",
       "document": "Document"
-    }
+    },
+    "addIngredient": "Add ingredient"
   },
   "companyPicker": {
     "label": "Company",

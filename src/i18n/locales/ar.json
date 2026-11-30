@@ -76,7 +76,8 @@
       "batch": "الباتش",
       "lab": "نتايج المعمل",
       "document": "المستند"
-    }
+    },
+    "addIngredient": "ضيف مكوّن"
   },
   "companyPicker": {
     "label": "الشركة",

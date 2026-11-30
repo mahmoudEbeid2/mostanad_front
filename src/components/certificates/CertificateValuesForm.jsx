@@ -1,4 +1,5 @@
-import { RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { Plus, RotateCcw } from "lucide-react";
 import FlagBadges from "./FlagBadges";
 import ValueOriginChip from "./ValueOriginChip";
 import GroupRowsEditor from "./GroupRowsEditor";
@@ -35,6 +36,26 @@ export function sectionOf(f) {
   return LAB.test(text) ? "lab" : "document";
 }
 
+// 28 Nov prod test: a COC design with 19 numbered ingredient places showed 19 empty slots. The numbered
+// places of the composition section (ingredient_3, amount_3 …) are shown up to the last one used; the rest
+// one at a time with «Add ingredient». A slot with a value, an unsaved edit or a flag is always shown.
+const SLOT_FAMILY_MIN = 4;
+const slotOf = (f) => {
+  const m = String(f.key).match(/(\d+)/);
+  return m ? Number(m[1]) : null;
+};
+function usedSlots(fields, values, drafts) {
+  const slots = [...new Set(fields.map(slotOf).filter((n) => n !== null))].sort((a, b) => a - b);
+  if (slots.length < SLOT_FAMILY_MIN) return null;
+  const used = (f) => {
+    if (Object.prototype.hasOwnProperty.call(drafts, f.key)) return true;
+    const v = values[f.key];
+    return String(v?.value ?? "").trim() !== "" || (v?.flags || []).some((x) => x === "missing" || x === "overflow" || x === "missing_span");
+  };
+  const last = fields.filter((f) => slotOf(f) !== null && used(f)).reduce((n, f) => Math.max(n, slotOf(f)), 0);
+  return { slots, last };
+}
+
 export default function CertificateValuesForm({
   fields,
   groups = [],
@@ -48,6 +69,7 @@ export default function CertificateValuesForm({
   onReset,
   versions = [],
 }) {
+  const [extraSlots, setExtraSlots] = useState(0);
   return (
     <section
       className="bg-white border border-gray-200 rounded-xl overflow-hidden"
@@ -58,7 +80,11 @@ export default function CertificateValuesForm({
         {editable && <span className="text-xs text-gray-500">{STR.keys}</span>}
       </div>
       {SECTIONS.map((sec) => {
-        const own = fields.filter((f) => !f.groupKey && sectionOf(f) === sec);
+        const all = fields.filter((f) => !f.groupKey && sectionOf(f) === sec);
+        const family = sec === "composition" ? usedSlots(all, values, drafts) : null;
+        const upTo = family ? family.slots.filter((n) => n > family.last).slice(0, extraSlots).reduce((n, x) => Math.max(n, x), family.last) : null;
+        const own = family ? all.filter((f) => slotOf(f) === null || slotOf(f) <= upTo) : all;
+        const moreSlots = family ? family.slots.some((n) => n > upTo) : false;
         const ownGroups = groups.filter(
           (g) => sectionOf({ ...g, source: g.source }) === sec,
         );
@@ -185,6 +211,13 @@ export default function CertificateValuesForm({
                   onReset={onReset}
                 />
               ))}
+              {editable && moreSlots && (
+                <div className="px-4 py-2">
+                  <button type="button" onClick={() => setExtraSlots((n) => n + 1)} className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline" data-testid="add-ingredient-slot">
+                    <Plus className="h-3.5 w-3.5" /> {t("certificateValuesForm.addIngredient")}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         );

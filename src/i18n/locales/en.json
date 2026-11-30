@@ -2899,7 +2899,22 @@
     "inReview": "In review",
     "waitingForApproval": "Waiting for approval",
     "approved": "Approved",
-    "delivered": "Delivered"
+    "delivered": "Delivered",
+    "customerName": "Customer (consignee) name",
+    "customerPhone": "Customer phone",
+    "customerAddress": "Customer address",
+    "destinationCountry": "Destination country",
+    "outputLanguage": "Output language",
+    "languageEn": "English",
+    "languageAr": "Arabic",
+    "languageEnAr": "English + Arabic",
+    "templates": "Templates (when a type has several):",
+    "templateAuto": "The most specific one (brand / country)",
+    "includeDrafts": "Include drafts",
+    "includeDraftsHint": "Off: only approved revisions are exported; what isn't approved is listed in outstanding.txt. On: drafts are added, marked DRAFT on the page and in the manifest.",
+    "linesNeedProduct_one": "1 line needs its product picked before the certificates are made.",
+    "linesNeedProduct_other": "{count} lines need their product picked before the certificates are made.",
+    "revisionInProgress": "revision {revision} in progress"
   },
   "certificateTemplateWizard": {
     "steps": "Steps",

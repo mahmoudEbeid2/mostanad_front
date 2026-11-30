@@ -52,8 +52,8 @@ export const finalizeCertificate = (scope = {}, id, expectedVersion) =>
 export const duplicateCertificate = (scope = {}, id) =>
   unwrap(apiClient.post(`/certificates/${id}/duplicate`, {}, { params: scope }), "Couldn't duplicate").then((d) => d.data);
 
-export const exportBatchZip = (scope = {}, batchId) =>
-  unwrap(apiClient.post(`/certificate-batches/${batchId}/export`, {}, { params: scope }), "Couldn't start the ZIP export").then((d) => d.data);
+export const exportBatchZip = (scope = {}, batchId, { includeDrafts = false, language = null } = {}) =>
+  unwrap(apiClient.post(`/certificate-batches/${batchId}/export`, { includeDrafts, ...(language ? { language } : {}) }, { params: scope }), "Couldn't start the ZIP export").then((d) => d.data);
 
 /** Downloads an authorised file response with the server's file name. */
 async function saveDownload(request, fallbackName) {

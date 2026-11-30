@@ -1,5 +1,6 @@
 import DateInput from "../ui/DateInput";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import countryList from "react-select-country-list";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import { ClipboardList, Download, Files, Loader2, Palette, Play, Sparkles } from "lucide-react";
@@ -7,13 +8,14 @@ import Button from "../ui/Button";
 import { createCertificateRequest, getCertificateRequest, resolveRequestLine, generateRequest, acceptAllEstimates, setRequestIssueDate, addPackVariant } from "../services/apiWorkflow";
 import { waitForTask, exportBatchZip, downloadBatchZip, downloadBatchPdf } from "../services/apiCertificatesV2";
 import { getCompanies } from "../services/apiCompanies";
+import { listTemplates } from "../services/apiCertificateTemplates";
 import { useAuth } from "../context/AuthContext";
 import { isCompanyUser } from "../utils/permissions";
 import DesignerPanel from "../components/certificates/DesignerPanel";
 import useFollowEntityCompany from "../hooks/useFollowEntityCompany";
 import useCompanyScope from "../hooks/useCompanyScope";
 import { needText } from "../utils/requestNeeds";
-import { pickText, t } from "../i18n";
+import { LANG, isAr, localizeCountries, t } from "../i18n";
 
 // The client's workflow (Dossira_Certificate_Workflow_EN): a request from pasted names / chosen
 // products (no invoice needed), then one row per product × pack (lot) and one cell per certificate:
@@ -28,6 +30,8 @@ export const STATUS = {
   exported: [t("certificateRequest.delivered"), "bg-emerald-100 text-emerald-900 border-emerald-300"],
 };
 const CODES = ["COA", "COC", "HC", "FSC"];
+// the still-missing list in the page's language (28 Nov prod test: Arabic inside English pages)
+const needsOf = (o) => (isAr ? o.needs : o.needsEn || o.needs) || [];
 const err = (e) => toast.error(e?.response?.data?.message || e.message);
 
 function NewRequest() {
@@ -40,13 +44,39 @@ function NewRequest() {
   const [text, setText] = useState("");
   const [codes, setCodes] = useState(CODES);
   const [busy, setBusy] = useState(false);
+  // workflow document §1 (28 Nov prod test): the customer, destination, output language and templates
+  const [customer, setCustomer] = useState({ customerName: "", customerAddress: "", customerPhone: "" });
+  const [country, setCountry] = useState("");
+  const [language, setLanguage] = useState("en");
+  const [templates, setTemplates] = useState([]);
+  const [chosen, setChosen] = useState({}); // code → templateId ("" = the most specific one)
+  const countries = useMemo(() => localizeCountries(countryList().getData()), []);
   useEffect(() => {
     if (isSystem) getCompanies({ limit: 1000, sort: "name" }).then((r) => setCompanies(r?.data?.companies || [])).catch(() => {});
   }, [isSystem]);
+  useEffect(() => {
+    if (isSystem && !companyId) {
+      setTemplates([]);
+      return;
+    }
+    listTemplates(isSystem ? { companyId } : {}, { limit: 100 })
+      .then((r) => setTemplates((r.templates || []).filter((x) => x.activeVersionId)))
+      .catch(() => setTemplates([]));
+  }, [isSystem, companyId]);
   const create = async () => {
     setBusy(true);
     try {
-      const r = await createCertificateRequest(isSystem ? { companyId } : {}, { text, certificateCodes: codes });
+      const filled = Object.fromEntries(Object.entries(customer).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+      const destination = countries.find((c) => c.value === country);
+      const body = {
+        text,
+        certificateCodes: codes,
+        ...(country ? { country } : {}),
+        ...(Object.keys(filled).length || destination ? { customer: { ...filled, ...(destination ? { customerCountry: destination.label } : {}) } } : {}),
+        language,
+        templateIds: codes.map((c) => chosen[c]).filter(Boolean),
+      };
+      const r = await createCertificateRequest(isSystem ? { companyId } : {}, body);
       navigate(`/certificates/requests/${r.request.id}${isSystem ? `?companyId=${companyId}` : ""}`);
     } catch (e) {
       err(e);
@@ -78,6 +108,48 @@ function NewRequest() {
           </button>
         ))}
       </div>
+      <div className="grid gap-2 sm:grid-cols-2" data-testid="request-customer">
+        <input value={customer.customerName} onChange={(e) => setCustomer({ ...customer, customerName: e.target.value })} placeholder={t("certificateRequest.customerName")} aria-label={t("certificateRequest.customerName")} className="rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+        <input value={customer.customerPhone} onChange={(e) => setCustomer({ ...customer, customerPhone: e.target.value })} placeholder={t("certificateRequest.customerPhone")} aria-label={t("certificateRequest.customerPhone")} className="rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+        <input value={customer.customerAddress} onChange={(e) => setCustomer({ ...customer, customerAddress: e.target.value })} placeholder={t("certificateRequest.customerAddress")} aria-label={t("certificateRequest.customerAddress")} className="rounded-lg border border-gray-300 px-3 py-2 text-sm sm:col-span-2" />
+        <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t("certificateRequest.destinationCountry")} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+          <option value="">{t("certificateRequest.destinationCountry")}</option>
+          {countries.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label} ({c.value})
+            </option>
+          ))}
+        </select>
+        <select value={language} onChange={(e) => setLanguage(e.target.value)} aria-label={t("certificateRequest.outputLanguage")} className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm">
+          <option value="en">{t("certificateRequest.languageEn")}</option>
+          <option value="ar">{t("certificateRequest.languageAr")}</option>
+          <option value="en_ar">{t("certificateRequest.languageEnAr")}</option>
+        </select>
+      </div>
+      {codes.some((c) => templates.filter((x) => x.certificateType?.code === c).length > 1) && (
+        <div className="space-y-1 text-sm" data-testid="request-templates">
+          <p className="text-gray-700">{t("certificateRequest.templates")}</p>
+          {codes.map((c) => {
+            const own = templates.filter((x) => x.certificateType?.code === c);
+            if (own.length < 2) return null;
+            return (
+              <label key={c} className="flex items-center gap-2">
+                <span className="w-12 font-semibold">{c}</span>
+                <select value={chosen[c] || ""} onChange={(e) => setChosen({ ...chosen, [c]: e.target.value })} className="flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1">
+                  <option value="">{t("certificateRequest.templateAuto")}</option>
+                  {own.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                      {x.country ? ` · ${x.country}` : ""}
+                      {x.brand?.name ? ` · ${x.brand.name}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+      )}
       <Button onClick={create} isLoading={busy} disabled={!text.trim() || !codes.length || (isSystem && !companyId)}>{t("certificateRequest.openTheRequest")}</Button>
     </div>
   );
@@ -91,6 +163,7 @@ function RequestMatrix({ id }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(null);
   const [designer, setDesigner] = useState(null);
+  const [includeDrafts, setIncludeDrafts] = useState(false);
   const load = useCallback(() => getCertificateRequest(scope, id).then(setData).catch(err), [id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     load();
@@ -122,7 +195,8 @@ function RequestMatrix({ id }) {
     toast.success(r.marksCleared ? t("certificateRequest.estimatedValuesAccepted", { marksCleared: r.marksCleared }) : t("certificateRequest.noEstimatedValuesWaitingFor"));
   });
   const exportAnd = (download) => run(download === downloadBatchZip ? "zip" : "pdf", async () => {
-    const { taskId } = await exportBatchZip(scope, data.batch.id);
+    // approved revisions only, unless drafts are asked for (stamped DRAFT on the page and in the manifest)
+    const { taskId } = await exportBatchZip(scope, data.batch.id, { includeDrafts, language: LANG });
     await waitForTask(taskId, { timeoutMs: 300_000 });
     await download(scope, data.batch.id);
   });
@@ -144,6 +218,10 @@ function RequestMatrix({ id }) {
                 <Files className="h-4 w-4" />{" "}{t("certificateRequest.onePdfInTheCustomers")}</Button>
               <Button variant="secondary" onClick={() => exportAnd(downloadBatchZip)} isLoading={busy === "zip"} disabled={!!busy}>
                 <Download className="h-4 w-4" />{" "}{t("certificateRequest.zipByTypeManifest")}</Button>
+              <label className="flex items-center gap-1.5 text-xs text-gray-700" title={t("certificateRequest.includeDraftsHint")}>
+                <input type="checkbox" checked={includeDrafts} onChange={(e) => setIncludeDrafts(e.target.checked)} data-testid="include-drafts" />
+                {t("certificateRequest.includeDrafts")}
+              </label>
             </>
           )}
         </div>
@@ -157,7 +235,7 @@ function RequestMatrix({ id }) {
         />
         <span className="text-xs text-gray-500">{data.request.issueDate ? t("certificateRequest.newCertificatesWillTakeThis") : t("certificateRequest.emptyTodaysDate")}</span>
       </label>
-      {unclear.length > 0 && <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">{unclear.length}{" "}{t("certificateRequest.linesNeedTheirProductPicked")}</p>}
+      {unclear.length > 0 && <p className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">{t("certificateRequest.linesNeedProduct", { count: unclear.length })}</p>}
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table className="w-full min-w-[56rem] text-end text-xs">
           <thead className="bg-gray-50 text-gray-600">
@@ -222,6 +300,14 @@ function RequestMatrix({ id }) {
                         ) : (
                           <span className="font-semibold">{label}</span>
                         )}
+                        {/* the approved revision stays the cell; a revision being made is said beside it */}
+                        {cell.inProgress && (
+                          <p className="mt-0.5 text-[11px]" data-testid="revision-in-progress">
+                            <Link to={`/certificates/${cell.inProgress.certificateId}${scope.companyId ? `?companyId=${scope.companyId}` : ""}`} className="underline">
+                              {t("certificateRequest.revisionInProgress", { revision: cell.inProgress.revision })}
+                            </Link>
+                          </p>
+                        )}
                         {(cell.missing || []).map((m, i) => (
                           <p key={i} className="mt-0.5 text-[11px]">
                             {m.link ? <Link to={m.link} className="underline">{needText({ ...m, type: c })}</Link> : needText({ ...m, type: c })}
@@ -254,7 +340,7 @@ function RequestMatrix({ id }) {
             {data.outstanding.map((o, i) => (
               <li key={i}>
                 {o.lineNo}. {o.product} — {o.code}: {STATUS[o.status]?.[0] || o.status}
-                {o.needs.length ? ` (${o.needs.join(t("common.semiSep"))})` : ""}
+                {needsOf(o).length ? ` (${needsOf(o).join(t("common.semiSep"))})` : ""}
               </li>
             ))}
           </ul>

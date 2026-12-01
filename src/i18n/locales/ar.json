@@ -4296,7 +4296,8 @@
     "overallCompletionRate": "نسبة الإنجاز",
     "subscriptions": "الاشتراكات",
     "activeSubscriptions": "الاشتراكات الشغّالة",
-    "outOfAvailablePlans": "من {plans} خطة متاحة"
+    "outOfAvailablePlans": "من {plans} خطة متاحة",
+    "cancelled": "اتلغت"
   },
   "numberingTable": {
     "title": "ترقيم الشهادات",

@@ -4380,7 +4380,8 @@
     "overallCompletionRate": "Overall Completion Rate",
     "subscriptions": "Subscriptions",
     "activeSubscriptions": "Active Subscriptions",
-    "outOfAvailablePlans": "Out of {plans} available plans"
+    "outOfAvailablePlans": "Out of {plans} available plans",
+    "cancelled": "Cancelled"
   },
   "numberingTable": {
     "title": "Certificate numbering",

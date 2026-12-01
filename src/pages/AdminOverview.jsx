@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getDashboardStats } from "../services/apiDashboard";
 import { 
-  Users, Building2, Package, AlertCircle, Zap, Clock, Loader2, CheckCircle, AlertOctagon
+  Users, Building2, Package, AlertCircle, Zap, Clock, Loader2, CheckCircle, AlertOctagon, XCircle
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { fmtNum, t } from "../i18n";
@@ -16,6 +16,10 @@ export default function AdminOverview() {
   const [isLoading, setIsLoading] = useState(true);
 
   const hasAccess = user?.role?.permissions?.includes("read_dashboard");
+  // completed out of the tasks that count — cancelled / cleared ones are left out (the server's figure; else computed)
+  const tasks = data?.tasks;
+  const counted = tasks ? tasks.counted ?? (tasks.total || 0) - (tasks.byStatus?.cancelled || 0) : 0;
+  const completionRate = tasks?.completionRate ?? (counted ? Math.round(((tasks?.byStatus?.completed || 0) / counted) * 100) : 0);
 
   useEffect(() => {
     if (!hasAccess) {
@@ -103,11 +107,13 @@ export default function AdminOverview() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <TaskBox label={t("dashboard.pending")} count={data?.tasks?.byStatus?.pending || 0} color="text-amber-600" bg="bg-amber-50" icon={Clock} border="border-amber-100" />
             <TaskBox label={t("dashboard.processing")} count={data?.tasks?.byStatus?.processing || 0} color="text-blue-600" bg="bg-blue-50" icon={Loader2} border="border-blue-100" />
             <TaskBox label={t("dashboard.completed")} count={data?.tasks?.byStatus?.completed || 0} color="text-emerald-600" bg="bg-emerald-50" icon={CheckCircle} border="border-emerald-100" />
             <TaskBox label={t("dashboard.failed")} count={data?.tasks?.byStatus?.failed || 0} color="text-red-600" bg="bg-red-50" icon={AlertOctagon} border="border-red-100" />
+            {/* old failures cleared / cancelled: their own count, not in the completion rate (QA 1 Dec) */}
+            <TaskBox label={t("dashboard.cancelled")} count={data?.tasks?.byStatus?.cancelled || 0} color="text-gray-600" bg="bg-gray-50" icon={XCircle} border="border-gray-200" />
           </div>
           
           {/* Progress Bar for completion rate */}
@@ -115,13 +121,13 @@ export default function AdminOverview() {
             <div className="flex justify-between items-end mb-2">
               <span className="text-sm font-bold text-gray-700">{t("dashboard.overallCompletionRate")}</span>
               <span className="text-sm font-black text-emerald-600">
-                {data?.tasks?.total ? Math.round(((data?.tasks?.byStatus?.completed || 0) / data.tasks.total) * 100) : 0}%
+                {completionRate}%
               </span>
             </div>
             <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
               <div 
                 className="bg-emerald-500 h-2.5 rounded-full transition-all duration-1000" 
-                style={{ width: `${data?.tasks?.total ? ((data?.tasks?.byStatus?.completed || 0) / data.tasks.total) * 100 : 0}%` }}
+                style={{ width: `${completionRate}%` }}
               ></div>
             </div>
           </div>

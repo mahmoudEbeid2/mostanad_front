@@ -10,6 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import { isCompanyUser } from "../../utils/permissions";
 import ExpressPanel from "./ExpressPanel";
 import HarvestProgress from "./HarvestProgress";
+import { productLabel } from "../../utils/productLabel";
 import { pickText, t } from "../../i18n";
 
 // The one review card of a drop: every file, what it is, whose, what will happen.
@@ -227,8 +228,7 @@ export default function IntakeReview({ batchId, compact = false, onDone }) {
               {(i.products.length > 3 && !allProducts[i.id] ? i.products.slice(0, 3) : i.products).map((p, k) => (
                 <span key={`${p.id || p.name}-${k}`} className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] ${p.isNew && editable ? "bg-blue-50 text-blue-800" : "bg-gray-100 text-gray-800"}`} dir="ltr">
                   {p.isNew && editable ? "+ " : ""}
-                  {p.name}
-                  {p.volume ? ` ${p.volume}` : ""}
+                  {productLabel(p)}
                   {editable && !skipped && (
                     <button type="button" className="ms-1 text-gray-400 hover:text-gray-700" onClick={() => change(i, { products: i.products.filter((_, j) => j !== k) })} aria-label={t("intakeReview.remove", { name: p.name })}>
                       ×
@@ -246,7 +246,7 @@ export default function IntakeReview({ batchId, compact = false, onDone }) {
                   <option value="">{t("intakeReview.existingProduct")}</option>
                   {productList.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {productLabel(p)}
                     </option>
                   ))}
                 </select>
@@ -393,8 +393,10 @@ function PageQuestions({ items, products, onAnswer }) {
   if (!unsure.length) return null;
   const withSuggestion = unsure.filter((i) => i.suggested?.name);
   const known = (i) => (products[i.company?.id] || []).find((p) => p.name.toUpperCase() === String(i.suggested?.name || "").toUpperCase());
+  // by id from the list (two packs share a name), by name for a suggestion
   const accept = (i, name) => {
-    const p = (products[i.company?.id] || []).find((x) => x.name.toUpperCase() === name.toUpperCase());
+    const list = products[i.company?.id] || [];
+    const p = list.find((x) => x.id === name) || list.find((x) => x.name.toUpperCase() === name.toUpperCase());
     return onAnswer(i, { products: [p ? { id: p.id } : { name }] });
   };
   return (
@@ -418,8 +420,8 @@ function PageQuestions({ items, products, onAnswer }) {
             <select aria-label={t("intakeReview.product")} defaultValue="" onChange={(e) => e.target.value && accept(i, e.target.value)} className="rounded border border-amber-300 bg-white px-1 py-0.5">
               <option value="">{t("intakeReview.anotherProduct")}</option>
               {(products[i.company?.id] || []).map((p) => (
-                <option key={p.id} value={p.name}>
-                  {p.name}
+                <option key={p.id} value={p.id}>
+                  {productLabel(p)}
                 </option>
               ))}
             </select>

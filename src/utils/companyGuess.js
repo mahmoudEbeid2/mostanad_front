@@ -13,7 +13,8 @@ export function guessCompanyName(fileNames = [], message = "") {
   for (const n of fileNames.filter(Boolean)) for (const w of new Set(words(n).map((x) => x.toUpperCase()))) count.set(w, (count.get(w) || 0) + 1);
   const inMessage = new Set(words(message).filter((w) => w === w.toUpperCase()).map((w) => w.toUpperCase()));
   const ranked = [...count.entries()].map(([w, n]) => [w, n + (inMessage.has(w) ? 2 : 0)]).sort((a, b) => b[1] - a[1]);
-  if (ranked[0] && ranked[0][1] >= 2) return ranked[0][0];
-  const upper = [...inMessage][0];
-  return upper || null;
+  // a company is a word the FILES share (a message word only ranks it): a word only the message has is a product
+  // name as often as not — QA 1 Dec: an FSC drop "FSC لـ ADDHEPA و OLIGOVET" offered «New company: ADDHEPA»
+  const top = ranked.find(([w]) => count.get(w) >= 1);
+  return top && top[1] >= 2 ? top[0] : null;
 }

@@ -10,6 +10,7 @@ import ActionCard from "./ActionCard";
 import DraftCard from "./DraftCard";
 import IntakeReview from "../intake/IntakeReview";
 import { pickField, t } from "../../i18n";
+import { productLabel } from "../../utils/productLabel";
 
 const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const KIND = { "application/pdf": "PDF", "image/png": "PNG", "image/jpeg": "JPG", "image/webp": "WEBP" };
@@ -211,9 +212,8 @@ export default function AssistantMessage({ m, onChoose, latest, conversationId, 
         <div className="flex flex-wrap gap-1.5" data-testid="choices">
           {choices.map((c) => (
             <button key={c.id} type="button" onClick={() => onChoose(c)} className="min-h-8 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-700 hover:bg-blue-100" dir="auto">
-              {c.name}
-              {/* a pack variant is its own product for now: the pack tells "OLIGOVET" from "OLIGOVET" */}
-              {c.pack && !String(c.name).replace(/\s+/g, "").toLowerCase().includes(String(c.pack).replace(/\s+/g, "").toLowerCase()) ? ` · ${c.pack}` : ""}
+              {/* a pack variant is its own product: always "name · pack" («H-RESPI · 1L», «H-RESPI · 5 L») */}
+              {productLabel(c)}
               {c.productCode ? ` · ${c.productCode}` : ""}
               {c.company ? ` · ${c.company}` : ""}
             </button>

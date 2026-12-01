@@ -705,7 +705,7 @@ export default function Assistant() {
                     <Square className="h-3.5 w-3.5" />
                   </button>
                 ) : (
-                  <button type="submit" data-testid="assistant-send" aria-label={t("assistant.send")} disabled={(!text.trim() && !files.length) || uploading} className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-[10px] bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                  <button type="submit" data-testid="assistant-send" aria-label={t("assistant.send")} disabled={!text.trim() && !files.length} className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-[10px] bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
                     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                   </button>
                 )}

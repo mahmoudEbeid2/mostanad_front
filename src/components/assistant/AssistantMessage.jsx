@@ -163,7 +163,10 @@ export default function AssistantMessage({ m, onChoose, latest, conversationId, 
     return <div className="self-center text-xs text-gray-500" data-testid="event-line">{ok ? t("assistantMessage.theActionFinished") : t("assistantMessage.theActionDidntFinish")}</div>;
   }
   if (m.role === "user") return <UserMessage m={m} canEdit={canEdit} onResend={onResend} />;
-  const choices = latest ? (m.toolCalls || []).findLast((c) => c.choices?.length)?.choices : null;
+  // a choice the answer already resolved (a confirmation card follows it) is not offered again (retest 1 Dec:
+  // the pack buttons stayed under the card after the pack was chosen)
+  const resolved = drafts.length > 0 || (m.actions || []).length > 0;
+  const choices = latest && !resolved ? (m.toolCalls || []).findLast((c) => c.choices?.length)?.choices : null;
   return (
     <>
       <Steps steps={m.toolCalls} />

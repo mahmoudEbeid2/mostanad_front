@@ -554,7 +554,12 @@
     "invoice": "Invoice",
     "aSampleFromExperimentMode": "A sample from experiment mode — «SAMPLE – NOT VALID» on every page. It can't be approved or exported as a valid certificate; make it again with the mode off.",
     "certificate": "Certificate",
-    "emptyResults": "Results missing: {list} — send them in one line to fill them"
+    "emptyResults": "Results missing: {list} — send them in one line to fill them",
+    "labResultsMissing": "Lab results missing: {list}",
+    "batchDataMissing": "Batch data missing: {list}",
+    "sendInAssistant": "Send them in one line in the assistant",
+    "wholeRequest_one": "Request {id} · {count} product",
+    "wholeRequest_other": "Request {id} · {count} products"
   },
   "certificateRequests": {
     "title": "Requests",
@@ -809,7 +814,9 @@
   },
   "certificatesResult": {
     "open": "Open",
-    "allCertificates": "All {length} certificates →"
+    "allCertificates": "All {length} certificates →",
+    "openRequest_one": "Open the request (1 certificate)",
+    "openRequest_other": "Open the request ({count} certificates)"
   },
   "conversationList": {
     "conversations": "Conversations",
@@ -4566,7 +4573,9 @@
       "name": "Name",
       "similar": "Similar spelling",
       "ingredient": "Ingredient",
-      "recent": "Recent"
+      "recent": "Recent",
+      "nopunct": "Name without dash",
+      "translit": "Arabic spelling"
     },
     "certStatus": {
       "approved": "approved",
@@ -4604,6 +4613,14 @@
     "invoiceRead_one": "1 line read from the invoice",
     "invoiceRead_other": "{count} lines read from the invoice",
     "openInvoice": "Open the invoice",
-    "invoiceNoLines": "No line was read — open the invoice to enter them"
+    "invoiceNoLines": "No line was read — open the invoice to enter them",
+    "didYouMean": "“{name}” wasn't found exactly — did you mean:"
+  },
+  "productNames": {
+    "title": "Other names",
+    "none": "None yet",
+    "remove": "Remove {name}",
+    "placeholder": "Add a name (Arabic too)",
+    "add": "Add"
   }
 }

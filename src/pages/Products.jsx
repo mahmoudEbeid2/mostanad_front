@@ -11,7 +11,8 @@ import { useNavigate } from "react-router-dom";
 import CopyToBrandModal from "../components/products/CopyToBrandModal";
 import SourceDiffModal from "../components/products/SourceDiffModal";
 import { useAuth } from "../context/AuthContext";
-import { isCompanyUser } from "../utils/permissions";
+import { isCompanyUser, hasPermission } from "../utils/permissions";
+import ProductNames from "../components/products/ProductNames";
 import ReharvestButton from "../components/intake/ReharvestButton";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -557,6 +558,12 @@ export default function Products() {
                     <div>
                       <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">{t("products.productName")}</label>
                       <div className="text-gray-900 font-bold text-xl">{currentProduct.name}</div>
+                      {/* the other names the search finds it by, Arabic ones too (retest 1 Dec) */}
+                      {(currentProduct.companyId || currentProduct.company?.id) && (
+                        <div className="mt-3">
+                          <ProductNames companyId={currentProduct.companyId || currentProduct.company?.id} productId={currentProduct.id} canEdit={hasPermission(user, "update_products")} />
+                        </div>
+                      )}
                       {currentProduct.copyInfo?.source && (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-testid="copied-from">
                           <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-1 font-medium text-teal-800 border border-teal-100">

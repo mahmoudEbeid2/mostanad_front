@@ -148,8 +148,14 @@ export default function ReviewBar({ scope, cert, fields = [], onChanged }) {
           <p className="font-semibold">{t("reviewBar.whatChangedSinceApprovedRevision", { revision: changes.of?.revision })}</p>
           <ul className="list-disc pe-5">
             {changes.changes.map((c) => (
+              // old → new, each value in its own direction (retest 1 Dec: «1L ← 1 L bottle» read backwards in LTR)
               <li key={c.field}>
-                {fields.find((f) => f.key === c.field)?.label || c.field}: <s className="text-gray-500">{c.before || "—"}</s> ← {c.after || "—"}
+                <bdi>{fields.find((f) => f.key === c.field)?.label || c.field}</bdi>:{" "}
+                <span dir="ltr" className="inline-flex flex-wrap items-baseline gap-1">
+                  <s className="text-gray-500" dir="auto">{c.before || "—"}</s>
+                  <span aria-hidden="true">→</span>
+                  <span dir="auto">{c.after || "—"}</span>
+                </span>
               </li>
             ))}
           </ul>

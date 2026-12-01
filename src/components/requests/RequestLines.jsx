@@ -7,6 +7,10 @@ import { lineKey } from "../../utils/requestLines";
 // blocks the other lines (an unresolved one is opened as a line to choose on the request page).
 
 
+// the candidates are one name in several packs (a pack to pick) — else close names to choose from (retest 1 Dec)
+const baseName = (n) => String(n || "").toLowerCase().replace(/\s*\d[\d.,]*\s*(ml|l|lt|ltr|g|kg|mg|cc|لتر|مل)\s*$/i, "").replace(/[^\p{L}\p{N}]+/gu, "");
+const packsOfOneName = (list) => (list || []).length > 0 && new Set(list.map((c) => baseName(c.name))).size === 1;
+
 export default function RequestLines({ lines, onChange }) {
   const move = (i) => {
     if (i === 0) return;
@@ -43,13 +47,13 @@ export default function RequestLines({ lines, onChange }) {
                 {l.status && l.status !== "matched" && (
                   <div className="space-y-1">
                     <p className="text-xs text-amber-900">
-                      {l.status === "ambiguous" && l.candidates?.length ? t("newRequest.whichPack", { name: l.asked || l.name }) : l.status === "new_pack" ? t("newRequest.packNotFound", { pack: l.pack || "—" }) : t("newRequest.notFound", { name: l.asked || l.name })}
+                      {l.status === "ambiguous" && l.candidates?.length ? t(packsOfOneName(l.candidates) ? "newRequest.whichPack" : "newRequest.didYouMean", { name: l.asked || l.name }) : l.status === "new_pack" ? t("newRequest.packNotFound", { pack: l.pack || "—" }) : t("newRequest.notFound", { name: l.asked || l.name })}
                     </p>
                     {l.candidates?.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {l.candidates.slice(0, 6).map((c) => (
                           <button key={c.id} type="button" onClick={() => choose(i, c)} className="rounded-full border border-teal-500 bg-white px-2 py-0.5 text-[11px] font-semibold text-teal-800 hover:bg-teal-50" data-testid="line-candidate">
-                            {c.packaging || c.name}
+                            {packsOfOneName(l.candidates) ? c.packaging || c.name : [c.name, c.packaging].filter(Boolean).join(" · ")}
                           </button>
                         ))}
                       </div>

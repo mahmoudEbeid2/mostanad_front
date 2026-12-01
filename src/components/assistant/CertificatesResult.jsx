@@ -32,9 +32,19 @@ function Thumb({ scope, id }) {
   return url ? <img src={url} alt="" className="h-20 w-16 rounded border border-gray-200 object-cover object-top" /> : <div className="flex h-20 w-16 items-center justify-center rounded border border-gray-200 bg-gray-50"><Loader2 className="h-4 w-4 animate-spin text-gray-400" /></div>;
 }
 
-export default function CertificatesResult({ certificates = [], link = null, companyId = null }) {
+export default function CertificatesResult({ certificates = [], link = null, companyId = null, requestId = null }) {
   const scope = companyId ? { companyId } : {};
   const [busy, setBusy] = useState(null);
+  // the result takes the place of «Make the drafts»: a second click of that button must not land on «Open» of the
+  // first certificate (retest 1 Dec: the app went to the HC page by itself) — links work after a short moment
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setArmed(true), 900);
+    return () => clearTimeout(timer);
+  }, []);
+  const guard = (e) => {
+    if (!armed) e.preventDefault();
+  };
   const pdf = async (id) => {
     setBusy(id);
     try {
@@ -50,6 +60,11 @@ export default function CertificatesResult({ certificates = [], link = null, com
   const q = companyId ? `?companyId=${companyId}` : "";
   return (
     <div className="space-y-1.5" data-testid="certificates-result">
+      {requestId && (
+        <Link to={`/certificates/requests/${requestId}${q}`} onClick={guard} className="block text-[13px] font-semibold text-blue-600 hover:underline" data-testid="request-link">
+          {t("certificatesResult.openRequest", { count: certificates.length })}
+        </Link>
+      )}
       {certificates.map((c) => (
         <div key={c.id} className="flex items-center gap-2 rounded-lg border border-gray-200 p-1.5">
           <Thumb scope={scope} id={c.id} />
@@ -61,7 +76,7 @@ export default function CertificatesResult({ certificates = [], link = null, com
           </div>
           <button type="button" onClick={() => pdf(c.id)} disabled={busy === c.id} className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50">
             {busy === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}{" "}PDF</button>
-          <Link to={`/certificates/${c.id}${q}`} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-xs font-semibold text-white hover:bg-blue-700" data-testid="certificate-open">
+          <Link to={`/certificates/${c.id}${q}`} onClick={guard} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-xs font-semibold text-white hover:bg-blue-700" data-testid="certificate-open">
             <ExternalLink className="h-3.5 w-3.5" /> {t("certificatesResult.open")}
           </Link>
         </div>

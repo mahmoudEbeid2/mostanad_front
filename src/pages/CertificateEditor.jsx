@@ -47,12 +47,25 @@ const STR = {
 // untouched) — said in one line, outlined on the preview. 28 Nov prod test: an empty required result is a
 // missing item — it blocks review and approval until it is given
 const NO_RESULT = "no_result";
-function emptyResultsLine(values, fields) {
-  const label = new Map((fields || []).map((f) => [f.key, f.label]));
-  const names = Object.entries(values || {})
-    .filter(([, v]) => (v?.flags || []).includes(NO_RESULT))
-    .map(([k]) => String(label.get(k) || k).replace(/\s*(result|النتيجة|نتيجة)\s*$/i, "").trim());
-  return names.length ? t("certificateEditor.emptyResults", { list: [...new Set(names)].join(t("common.listSep")) }) : null;
+// retest 1 Dec: batch size is a batch fact, not a lab result — two lines: «Lab results missing» / «Batch data missing»
+const BATCH_PLACE = /\b(batch|lot)\b|\bsize\b|manufactur|production|\bmfg\b|expir|حجم|تشغيلة|إنتاج|انتاج|انتهاء/i;
+function emptyResultsLines(values, fields) {
+  const byKey = new Map((fields || []).map((f) => [f.key, f]));
+  const lab = new Set();
+  const batch = new Set();
+  for (const [k, v] of Object.entries(values || {})) {
+    const flags = v?.flags || [];
+    const f = byKey.get(k);
+    if (!(flags.includes(NO_RESULT) || (flags.includes("missing") && (f?.isLabResult || f?.isBatchFact)))) continue;
+    const name = String(f?.label || k).replace(/\s*(result|النتيجة|نتيجة)\s*$/i, "").trim();
+    if (f?.isBatchFact || (!f?.isLabResult && BATCH_PLACE.test(name))) batch.add(name);
+    else lab.add(name);
+  }
+  const sep = t("common.listSep");
+  return [
+    lab.size ? t("certificateEditor.labResultsMissing", { list: [...lab].join(sep) }) : null,
+    batch.size ? t("certificateEditor.batchDataMissing", { list: [...batch].join(sep) }) : null,
+  ].filter(Boolean);
 }
 
 export default function CertificateEditor() {
@@ -240,7 +253,10 @@ export default function CertificateEditor() {
   const blocking = Object.entries(cert.flags || {})
     .filter(([, f]) => f.some((x) => ["missing", "overflow", "missing_span", "sample_value", "unconfirmed", NO_RESULT].includes(x) || x.startsWith("glyph:")))
     .map(([k]) => fields.find((f) => f.key === k)?.label || cert.groups?.find((g) => g.key === k)?.label || k);
-  const title = `${cert.certificateType?.code || ""} · ${cert.scope === "per_invoice" ? STR.whole : [cert.product?.name, cert.product?.packaging].filter(Boolean).join(" · ") || "—"}`;
+  // a request without an invoice: «HC · Request 1a2b3c4d · 4 products», not «Whole invoice» (retest 1 Dec)
+  const shared = cert.withoutInvoice ? t("certificateEditor.wholeRequest", { id: String(cert.invoiceId || "").slice(0, 8), count: (cert.lineNos || []).length }) : STR.whole;
+  const title = `${cert.certificateType?.code || ""} · ${cert.scope === "per_invoice" ? shared : [cert.product?.name, cert.product?.packaging].filter(Boolean).join(" · ") || "—"}`;
+  const missingLines = emptyResultsLines(cert.values, fields);
   const saveText =
     saveState.state === "saving" ? STR.saving : saveState.state === "dirty" || dirty ? STR.dirty : saveState.state === "error" ? STR.failed : saveState.at ? STR.saved(saveState.at) : "";
 
@@ -302,10 +318,21 @@ export default function CertificateEditor() {
       {["draft", "final"].includes(cert.status) && canEdit && <ReviewBar scope={scope} cert={cert} fields={fields} onChanged={load} />}
       {/* an experiment sample's AI values are test data — never accepted (QA 28 Nov) */}
       {cert.status === "draft" && canEdit && !cert.isExperimentSample && <EstimatesBar scope={scope} values={cert.values} certificateIds={[cert.id]} onAccepted={load} />}
-      {emptyResultsLine(cert.values, fields) && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-900" data-testid="empty-results">
-          {emptyResultsLine(cert.values, fields)}
-        </p>
+      {/* the banner opens the assistant on this certificate, to send the values in one line (retest 1 Dec) */}
+      {missingLines.length > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate(`/assistant?from=certificate:${cert.id}`)}
+          className="block w-full text-start rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
+          data-testid="empty-results"
+        >
+          {missingLines.map((line) => (
+            <span key={line} className="block" dir="auto">
+              {line}
+            </span>
+          ))}
+          <span className="mt-0.5 block text-xs font-semibold text-amber-800">✦ {t("certificateEditor.sendInAssistant")}</span>
+        </button>
       )}
 
       {cert.status === "pending" && <p className="text-sm text-blue-700">{STR.pending}</p>}

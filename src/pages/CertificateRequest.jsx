@@ -186,11 +186,15 @@ function RequestMatrix({ id }) {
                             {m.link ? <Link to={m.link} className="underline">{needText({ ...m, type: c })}</Link> : needText({ ...m, type: c })}
                           </p>
                         ))}
-                        {(cell.comments || []).map((cm, i) => (
-                          <p key={`c${i}`} className="mt-0.5 text-[11px] text-red-800">
-                            «{cm.field}»: {cm.comment}
-                          </p>
-                        ))}
+                        {/* a reviewer's comment only — never an empty «»: line (retest 1 Dec) */}
+                        {(cell.comments || [])
+                          .filter((cm) => String(cm.comment || "").trim())
+                          .map((cm, i) => (
+                            <p key={`c${i}`} className="mt-0.5 text-[11px] text-red-800" dir="auto">
+                              {cm.field ? `«${cm.field}»: ` : ""}
+                              {cm.comment}
+                            </p>
+                          ))}
                       </div>
                     </td>
                   );

@@ -544,7 +544,12 @@
     "invoice": "فاتورة",
     "aSampleFromExperimentMode": "عينة من وضع التجربة — «SAMPLE – NOT VALID» على كل صفحة. مينفعش تتعتمد ولا تتصدّر كشهادة صالحة؛ طلّعها تاني والوضع مقفول.",
     "certificate": "الشهادة",
-    "emptyResults": "نتايج ناقصة: {list} — ابعتها في سطر وتتملى"
+    "emptyResults": "نتايج ناقصة: {list} — ابعتها في سطر وتتملى",
+    "labResultsMissing": "نتايج تحليل ناقصة: {list}",
+    "batchDataMissing": "بيانات تشغيلة ناقصة: {list}",
+    "sendInAssistant": "ابعتهم في سطر واحد للمساعد",
+    "wholeRequest": "طلب {id} · {count} منتج",
+    "wholeRequest_other": "طلب {id} · {count} منتج"
   },
   "certificateRequests": {
     "title": "الطلبات",
@@ -798,7 +803,9 @@
   },
   "certificatesResult": {
     "open": "افتح",
-    "allCertificates": "كل الـ {length} شهادات ←"
+    "allCertificates": "كل الـ {length} شهادات ←",
+    "openRequest": "افتح الطلب ({count} شهادة)",
+    "openRequest_other": "افتح الطلب ({count} شهادة)"
   },
   "conversationList": {
     "conversations": "المحادثات",
@@ -4487,7 +4494,9 @@
       "name": "الاسم",
       "similar": "كتابة قريبة",
       "ingredient": "مادة فعالة",
-      "recent": "قريب"
+      "recent": "قريب",
+      "nopunct": "الاسم من غير شرطة",
+      "translit": "كتابة عربي"
     },
     "certStatus": {
       "approved": "معتمدة",
@@ -4525,6 +4534,14 @@
     "invoiceRead_one": "اتقرا سطر واحد من الفاتورة",
     "invoiceRead_other": "اتقرا {count} سطور من الفاتورة",
     "openInvoice": "افتح الفاتورة",
-    "invoiceNoLines": "متقريش ولا سطر — افتح الفاتورة ودخّلها"
+    "invoiceNoLines": "متقريش ولا سطر — افتح الفاتورة ودخّلها",
+    "didYouMean": "«{name}» مش موجود بالظبط — تقصد:"
+  },
+  "productNames": {
+    "title": "أسماء تانية",
+    "none": "لسه مفيش",
+    "remove": "شيل {name}",
+    "placeholder": "ضيف اسم (عربي كمان)",
+    "add": "ضيف"
   }
 }

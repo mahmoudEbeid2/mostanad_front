@@ -11,6 +11,7 @@ import { getInvoice } from "../services/apiInvoices";
 import { getCertificate } from "../services/apiCertificatesV2";
 import { getCatalogueVersion } from "../services/apiCatalogues";
 import { getProductById } from "../services/apiProducts";
+import apiClient from "../services/apiClient";
 import { listConversations, getConversation, createConversation, deleteConversation, sendAssistantMessage, continueAfterAction, uploadAttachments, bindAttachments, listDrafts, submitDraftFields, cancelDraft, startFixDraft, refreshDraft } from "../services/apiAssistant";
 import ConversationList from "../components/assistant/ConversationList";
 import AssistantMessage, { Steps, FileChip } from "../components/assistant/AssistantMessage";
@@ -127,6 +128,13 @@ export default function Assistant() {
     }
     setContext({ ...from, label: from.type });
     let alive = true;
+    // the company of the page it was opened from: the picker shows it before the first message (retest 1 Dec)
+    if (isSystem && ["certificate", "invoice", "product", "template"].includes(from.type)) {
+      apiClient
+        .get(`/entity-company/${from.type}/${from.id}`)
+        .then((r) => alive && r.data?.data?.companyId && setScope(r.data.data.companyId))
+        .catch(() => {});
+    }
     contextLabel(from).then((label) => {
       if (!alive) return;
       setFromLabel(label);
@@ -135,7 +143,7 @@ export default function Assistant() {
     return () => {
       alive = false;
     };
-  }, [from]);
+  }, [from, isSystem]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" }); // returns a Promise in newer browsers: never return it as the cleanup
@@ -412,6 +420,8 @@ export default function Assistant() {
       // the stored id: what edit / resend point at
       setMessages((ms) => [...ms.map((x) => (x.id === localMessage.id && out.userMessageId ? { ...x, id: out.userMessageId } : x)), out.message]);
       if (localMessage.role === "user") setConversation((c) => (c ? { ...c, title: c.title || localMessage.text.slice(0, 80) } : c));
+      // opened from an ADDVET certificate / request in «All companies»: the reply worked in ADDVET — the picker says so (retest 1 Dec)
+      if (isSystem && out.message?.companyId) setScope(out.message.companyId);
       refreshList();
       refreshDrafts(conv.id);
     } catch (e) {

@@ -17,7 +17,7 @@ const FILTERS = [
   ["injectable", { form: "injectable" }],
   ["noCertificate", { hasCertificate: false }],
 ];
-const REASON_STYLE = { exact: "bg-emerald-50 text-emerald-800", alias: "bg-sky-50 text-sky-800", name: "bg-gray-100 text-gray-700", similar: "bg-amber-50 text-amber-800", ingredient: "bg-violet-50 text-violet-800", recent: "bg-gray-100 text-gray-600" };
+const REASON_STYLE = { exact: "bg-emerald-50 text-emerald-800", nopunct: "bg-emerald-50 text-emerald-700", alias: "bg-sky-50 text-sky-800", translit: "bg-amber-50 text-amber-800", name: "bg-gray-100 text-gray-700", similar: "bg-amber-50 text-amber-800", ingredient: "bg-violet-50 text-violet-800", recent: "bg-gray-100 text-gray-600" };
 const FORM_STYLE = { oral: "bg-teal-600", injectable: "bg-rose-600" };
 const DEBOUNCE_MS = 200;
 
@@ -59,7 +59,7 @@ export default function ProductSearchTab({ scope, companyId, companyName, lines,
     const adding = !added.has(p.productId);
     onToggle({ productId: p.productId, name: r.name, pack: p.pack, status: "matched", source: "pick" }, adding);
     // a name the search found by its spelling or an ingredient: offer to remember what was typed (never automatic)
-    if (adding && q.trim().length >= 2 && ["similar", "ingredient"].includes(r.reason)) setOffer({ q: q.trim(), productId: p.productId, name: r.name });
+    if (adding && q.trim().length >= 2 && ["similar", "ingredient", "translit"].includes(r.reason)) setOffer({ q: q.trim(), productId: p.productId, name: r.name });
   };
   const remember = async () => {
     try {

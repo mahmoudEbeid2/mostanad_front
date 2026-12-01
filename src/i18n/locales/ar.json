@@ -2374,7 +2374,8 @@
     "preparingACardForYou": "بنجهّز كارت تأكده…",
     "readingTheResults": "بنقرا النتايج…",
     "newConversation": "محادثة جديدة",
-    "continue": "كمّل: {title}"
+    "continue": "كمّل: {title}",
+    "couldntSendThat": "الرسالة دي متبعتتش — اكتب رسالة أو ارفق ملف وابعت تاني."
   },
   "brands": {
     "failedToLoadData": "ماقدرناش نحمّل البيانات",

@@ -19,7 +19,7 @@ import DraftCard from "../components/assistant/DraftCard";
 import AssistantSettings from "../components/assistant/AssistantSettings";
 import Spinner from "../ui/Spinner";
 import { guessCompanyName, normName } from "../utils/companyGuess";
-import { t } from "../i18n";
+import { isAr, t } from "../i18n";
 import { tooBig } from "../utils/uploadLimits";
 
 // The assistant (design E1): a full page. Read-only in this phase — it reads
@@ -31,7 +31,16 @@ const MAX_INPUT_PX = 220;
 
 const byId = (list) => Object.fromEntries((list || []).map((d) => [d.id, d]));
 
-const errorOf = (e) => e?.response?.data?.message || e?.message || t("assistant.somethingWentWrong");
+// never the server's raw validation text in the chat (QA 1 Dec: "Validation error in body: text: Too small…"); a message
+// the server words in both languages ("عربي / English") shows the UI's half
+const errorOf = (e) => {
+  const raw = String(e?.response?.data?.message || e?.message || "").trim();
+  if (!raw) return t("assistant.somethingWentWrong");
+  if (/^validation error|invalid request|expected .* to have|too (small|big)/i.test(raw)) return t("assistant.couldntSendThat");
+  const halves = raw.split(" / ");
+  if (halves.length === 2 && /[؀-ۿ]/.test(halves[0]) && !/[؀-ۿ]/.test(halves[1])) return isAr ? halves[0] : halves[1];
+  return raw;
+};
 
 /** A short name for the page the assistant was opened from: "invoice ZYIV25001". */
 async function contextLabel({ type, id }) {

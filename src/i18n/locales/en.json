@@ -2430,7 +2430,8 @@
     "notAttached_one": "{names} isn't attached. Retry or remove it, or send without it.",
     "notAttached_other": "{names} aren't attached. Retry or remove them, or send without them.",
     "sendWithoutN_one": "Send without it",
-    "sendWithoutN_other": "Send without them"
+    "sendWithoutN_other": "Send without them",
+    "couldntSendThat": "That message couldn't be sent — type a message or attach a file, then send again."
   },
   "brands": {
     "failedToLoadData": "Failed to load data",
